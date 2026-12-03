@@ -3,176 +3,316 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Principal Report Tracker</title>
+<title>EduBrisk Principal Reports</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <style>
-/* VOICE: calm office ledger, quick to act on
-   IDEA: a dispatch register – who has had this quarter's letter, who is next
-   PICTURE: the "next school" dispatch slip + ruled register table
-   COLOUR and TYPE: stone, black, brick accent; Schibsted Grotesk
-   LAYOUT: slip + progress on top, tabs for Pending / Sent / Schools below */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211f1c);--ink:light-dark(#14110f,#ece8e2);--mute:light-dark(#6b655e,#a39c93);--line:light-dark(#d4cfc8,#36322d);--brick:#c8371e;--ok:light-dark(#2f6b3a,#7cc489)}
+/* VOICE: a calm dispatch desk – what's next, what's done, what's been missed
+   IDEA: a quarterly dispatch register with a ledger of past quarters
+   PICTURE: dark "today's school" slip + progress ring, then a ruled register and history grid
+   COLOUR and TYPE: warm paper, ink, vermilion accent, teal for sent; Plus Jakarta Sans
+   LAYOUT: sticky top bar with quarter switcher, hero row, tabbed register below */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f2ee,#111215);--panel:light-dark(#fff,#1a1c20);--soft:light-dark(#efece6,#22252a);
+  --ink:light-dark(#17191e,#ecebe7);--mute:light-dark(#646872,#9b9fa8);--line:light-dark(#e2ded6,#2d3036);
+  --acc:#e0482d;--acc-ink:light-dark(#b8341c,#ff7a5f);--pendbg:light-dark(#fdece7,#3a211b);
+  --sent:light-dark(#0e7a60,#4fd0aa);--sentbg:light-dark(#e2f3ed,#16372f);
+  --slip:light-dark(#17191e,#23262c);--shadow:0 1px 2px #0000000d,0 8px 24px -12px #00000026}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;margin-bottom:22px}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;text-wrap:balance}
-.sub{color:var(--mute);margin:4px 0 0}
-.status{font-size:13px;color:var(--mute)}.status b{color:var(--ok)}.status b.off{color:var(--brick)}
-select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-height:44px;width:100%}
-textarea{min-height:120px;resize:vertical}
-button{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
-button.pri{background:var(--brick);border-color:var(--brick);color:#fff}
-button.sm{min-height:36px;padding:0 10px;font-size:14px}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
-.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-bottom:22px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.4vw,28px)}
-.slip{border-left:6px solid var(--brick)}
-.lab{font-size:13px;color:var(--mute);margin:0 0 4px}
-.next{font-size:clamp(24px,3.2vw,34px);font-weight:700;line-height:1.1;margin:0 0 6px}
-.who{color:var(--mute);margin:0 0 16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+.meta{font-size:13px;color:var(--mute)}
+a{color:var(--acc-ink)}
+/* controls */
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+textarea{min-height:130px;resize:vertical}
+.btn,button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center}
+.btn:hover,button:hover{border-color:var(--mute)}
+.pri{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.ghost{background:transparent;border-color:transparent}
+.sm{min-height:36px;padding:0 11px;font-size:14px;border-radius:8px}
+.link{background:none;border:0;padding:0;min-height:0;font-weight:700;font-size:16px;color:var(--ink);text-align:left;white-space:normal;cursor:pointer}
+.link:hover{color:var(--acc-ink);text-decoration:underline}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none}
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;margin-right:auto}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.qnav{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.qnav button{border:0;min-height:38px;padding:0 10px}
+.qnav b{padding:0 6px;font-size:15px;white-space:nowrap}
+.user{display:flex;align-items:center;gap:8px;font-size:14px}
+.badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.badge.admin{background:var(--acc);color:#fff}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin:24px 0}
+.slip{background:var(--slip);color:#f3f1ec;border-radius:20px;padding:clamp(20px,3vw,34px);display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.slip::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:34px solid #e0482d22}
+.eyebrow{font-size:13px;font-weight:600;color:#c9c6bf;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.slip .name{font-size:clamp(28px,3.6vw,44px);font-weight:800;line-height:1.05;position:relative}
+.slip .info{color:#c9c6bf;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.slip .btn,.slip button{background:#ffffff14;border-color:#ffffff2e;color:#f3f1ec}
+.slip select{background:#ffffff10;border-color:#ffffff2e;color:#f3f1ec}.slip select option{color:#17191e}
+.slip .lastline{font-size:14px;color:#c9c6bf;border-top:1px solid #ffffff1f;padding-top:12px}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e0482d;color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.big{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1}
-.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:14px 0 10px}.bar i{display:block;height:100%;background:var(--brick);transition:width .4s}
-.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:14px;color:var(--mute)}.facts b{color:var(--ink);font-size:18px;display:block}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:0;overflow-x:auto}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
-.tabs button[aria-selected=true]{border-bottom-color:var(--brick);font-weight:700}
-.sheet{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:clamp(12px,2vw,22px)}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:500}td.n{text-align:right;color:var(--mute);width:3em}
-a{color:var(--brick)}.nowrap{white-space:nowrap}
-.empty{color:var(--mute);padding:24px 8px;text-align:center}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:18px}
-.field{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.toolbar input{max-width:320px}
-dialog{border:0;border-radius:12px;padding:0;background:var(--panel);color:var(--ink);width:min(520px,94vw)}
-dialog::backdrop{background:#0008}
-.dlg{padding:22px;display:grid;gap:12px}.dlg h2{margin:0;font-size:22px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
-.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.4vw,26px);box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 22px;align-items:center}
+.ring{width:132px;height:132px;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:800;font-size:28px;line-height:1}.ring .v small{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:4px}
+.ring circle{fill:none;stroke-width:12}.ring .t{stroke:var(--soft)}.ring .p{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .6s}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi b{display:block;font-size:24px;font-weight:800;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+.regions{grid-column:1/-1;display:grid;gap:7px;border-top:1px solid var(--line);padding-top:14px}
+.rg{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:13px}
+.rg .tr{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.rg .tr i{display:block;height:100%;background:var(--sent);border-radius:4px}
+.rg span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+/* tabs + sheet */
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border:0;border-radius:0;background:none;border-bottom:3px solid transparent;color:var(--mute);padding:0 14px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.sheet{padding:18px 0 60px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar input[type=search]{flex:1 1 220px;max-width:340px}.toolbar select{width:auto;flex:0 1 200px}
+.chips{display:flex;gap:4px;background:var(--soft);padding:3px;border-radius:12px}
+.chips button{border:0;background:none;min-height:38px;padding:0 12px;color:var(--mute)}
+.chips button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0000001f}
+.spacer{margin-left:auto}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;font-weight:600;color:var(--mute);background:var(--soft);white-space:nowrap}
+td.n{color:var(--mute);width:3em;text-align:right;font-variant-numeric:tabular-nums}
+tr.is-next td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+td.act{text-align:right;white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.st.sent{background:var(--sentbg);color:var(--sent)}.st.pend{background:var(--pendbg);color:var(--acc-ink)}.st.next{background:var(--acc);color:#fff}.st.off{background:var(--soft);color:var(--mute)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+/* history */
+.hscroll{overflow-x:auto}
+.hist th,.hist td{text-align:center;padding:10px 8px;white-space:nowrap}
+.hist th:first-child,.hist td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1;min-width:220px;white-space:normal}
+.hist th:first-child{background:var(--soft)}
+.cell{display:inline-block;min-width:76px;padding:5px 8px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
+.c-sent{background:var(--sentbg);color:var(--sent)}.c-due{background:var(--pendbg);color:var(--acc-ink)}.c-miss{background:var(--soft);color:var(--mute)}.c-na{color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);align-items:center}
+/* dialogs */
+dialog{border:0;border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(560px,94vw);box-shadow:0 30px 80px -20px #00000066}
+dialog.wide{width:min(820px,96vw)}
+dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
+.dlg{padding:24px;display:grid;gap:14px}.dlg h2{font-size:22px}
+.field{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.timeline li{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+.drop.on{border-color:var(--acc);background:var(--pendbg)}
+.preview{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.preview td,.preview th{padding:7px 10px}
+.sum{display:flex;flex-wrap:wrap;gap:8px}
+.gate{max-width:560px;margin:14vh auto;padding:0 16px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:600}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .ro .adm{display:none!important}
-.gate{max-width:520px;margin:12vh auto;text-align:left}
-.gate h1{margin-bottom:10px}
-.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--ink);color:var(--bg)}
-.badge.admin{background:var(--brick);color:#fff}
-.userbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
-.pin{display:inline-block;font-size:12px;font-weight:700;color:var(--brick);border:1px solid var(--brick);border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:middle}
-@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}td.n{width:auto}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.notice{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;border-radius:16px;padding:14px 18px;border:1px solid}
+#notices{display:grid;gap:10px;margin-top:18px}#notices:empty{display:none}
+.notice.alert{background:var(--pendbg);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.notice.warn{background:light-dark(#fff4dc,#3a3018);border-color:light-dark(#efd595,#5c4a1f)}
+.notice.info{background:var(--panel);border-color:var(--line)}
+.notice b{display:block;font-size:16px}.notice p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.bellwrap{position:relative}.dot{position:absolute;top:0;right:0;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.rlist{display:grid;gap:8px}.cal{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+.slip .link{background:none;border:0;padding:0;min-height:0}
+.legend .c-na{min-width:0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .brand small{display:none}.stats{grid-template-columns:minmax(0,1fr);justify-items:center}.kpis,.regions{width:100%;justify-self:stretch}
+  .stack thead{display:none}.stack tr{display:grid;padding:12px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}
+  .stack td:empty,.stack td.n{display:none}.stack td.act{text-align:start;white-space:normal}
+  .timeline li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="wrap gate" id="gate">
-  <div class="panel slip">
-    <h1>EduBrisk quarterly report to principals</h1>
-    <p class="sub" id="gateMsg" style="margin-bottom:18px">Sign in with your Google account to continue.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+</svg>
+
+<div class="gate" id="gate">
+  <div class="slip">
+    <div class="eyebrow"><span class="mark" style="width:30px;height:30px">EB</span> EduBrisk</div>
+    <div class="name">Quarterly reports to principals</div>
+    <p class="info" id="gateMsg">Sign in with your Google account to continue.</p>
     <div class="row" id="gateBtns"><button class="pri" id="signIn" type="button">Sign in with Google</button></div>
   </div>
 </div>
 
-<div class="wrap" id="app" hidden>
-  <header>
-    <div>
-      <h1>EduBrisk quarterly report to principals</h1>
-      <p class="sub">One report per school every quarter. Send to the next school each day.</p>
-      <div class="userbar" style="margin-top:10px"><span id="who"></span><span class="badge" id="role"></span>
-        <button class="sm" id="notifBtn" type="button">Turn on daily pop-up</button><button class="sm" id="signOut" type="button">Sign out</button></div>
+<div id="app" hidden>
+  <div class="bar"><div class="wrap">
+    <div class="brand"><span class="mark">EB</span><div>Principal Reports<small>EduBrisk quarterly newsletter tracker</small></div></div>
+    <div class="qnav" aria-label="Quarter">
+      <button type="button" id="qPrev" aria-label="Previous quarter">‹</button>
+      <b id="qLabel"></b>
+      <button type="button" id="qNext" aria-label="Next quarter">›</button>
+      <button type="button" id="qNow" class="sm">Current</button>
     </div>
-    <div style="display:grid;gap:6px;min-width:240px">
-      <label class="field">Quarter<select id="cycle"></select></label>
-      <span class="status" id="status">Connecting…</span>
-    </div>
-  </header>
+    <div class="user"><span id="who"></span><span class="badge" id="role"></span>
+      <button class="sm ghost bellwrap" id="bellBtn" type="button" aria-label="Reminders" title="Reminders"><svg class="i"><use href="#i-bell"/></svg><span class="dot" id="bellN" hidden></span></button>
+      <button class="sm" id="signOut" type="button">Sign out</button></div>
+  </div></div>
 
-  <section class="top">
-    <div class="panel slip" id="slip"><p class="lab">Loading…</p></div>
-    <div class="panel">
-      <p class="lab">Sent this quarter</p>
-      <div class="big" id="pct">–</div>
-      <div class="bar"><i id="barfill" style="width:0"></i></div>
-      <div class="facts" id="facts"></div>
-    </div>
-  </section>
+  <main class="wrap">
+    <div id="notices"></div>
+    <section class="hero">
+      <div class="slip" id="slip"></div>
+      <div class="card stats">
+        <div class="ring"><svg viewBox="0 0 132 132"><circle class="t" cx="66" cy="66" r="54"/><circle class="p" id="ringP" cx="66" cy="66" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg><div class="v" id="ringV"><span>0%<small>sent</small></span></div></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="regions" id="regions"></div>
+      </div>
+    </section>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-t="pending" aria-selected="true">Pending <span id="cP"></span></button>
-    <button role="tab" data-t="sent" aria-selected="false">Sent <span id="cS"></span></button>
-    <button role="tab" data-t="schools" aria-selected="false">Schools</button>
-    <button role="tab" data-t="settings" aria-selected="false" class="adm">Settings</button>
-    <button role="tab" data-t="team" aria-selected="false" class="adm">Team &amp; roles</button>
-  </nav>
-  <div class="sheet">
-    <div id="v-pending"></div>
-    <div id="v-sent" hidden></div>
-    <div id="v-schools" hidden>
-      <div class="grid2 adm">
-        <form class="panel" id="addForm" style="display:grid;gap:10px">
-          <strong>Add a school</strong>
-          <input id="aName" placeholder="School name" required>
-          <input id="aPrin" placeholder="Principal name">
-          <input id="aEmail" type="email" placeholder="Principal email">
-          <div class="row"><input id="aPhone" placeholder="Phone" style="flex:1"><input id="aCity" placeholder="City / region" style="flex:1"></div>
-          <button class="pri" type="submit">Add school</button>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-t="quarter" aria-selected="true">This quarter</button>
+      <button role="tab" data-t="history" aria-selected="false">History</button>
+      <button role="tab" data-t="schools" aria-selected="false">Schools</button>
+      <button role="tab" data-t="team" aria-selected="false" class="adm">Team &amp; roles</button>
+      <button role="tab" data-t="settings" aria-selected="false" class="adm">Settings</button>
+    </nav>
+
+    <div class="sheet">
+      <section id="v-quarter">
+        <div class="toolbar">
+          <input type="search" id="fq" placeholder="Search school, principal, city">
+          <select id="fr" aria-label="Region"></select>
+          <div class="chips" id="fs"></div>
+          <button class="spacer" type="button" data-export><svg class="i"><use href="#i-down"/></svg>Export Excel</button>
+        </div>
+        <div class="tbl" id="qTable"></div>
+      </section>
+
+      <section id="v-history" hidden>
+        <div class="toolbar">
+          <div class="legend"><span class="cell c-sent">3 Dec</span> sent <span class="cell c-due">Due</span> this quarter <span class="cell c-miss">Not sent</span> missed <span class="cell c-na">–</span> not on list yet</div>
+          <button class="spacer" type="button" data-export><svg class="i"><use href="#i-down"/></svg>Export Excel</button>
+        </div>
+        <div class="tbl hscroll" id="hTable"></div>
+        <p class="meta" style="margin-top:10px">Click a school's name to see its full timeline with report links.</p>
+      </section>
+
+      <section id="v-schools" hidden>
+        <div class="toolbar">
+          <input type="search" id="sq" placeholder="Search schools">
+          <button class="pri adm" type="button" id="addSchool">Add school</button>
+          <button class="adm" type="button" id="openImport"><svg class="i"><use href="#i-up"/></svg>Import</button>
+          <button class="adm" type="button" id="tplBtn">Download template</button>
+          <button class="spacer" type="button" data-export><svg class="i"><use href="#i-down"/></svg>Export Excel</button>
+        </div>
+        <div class="tbl" id="sTable"></div>
+        <p class="meta adm" style="margin-top:10px">Use ↑ ↓ to set the order of the daily "next school". Paused schools are left out of this quarter's count.</p>
+      </section>
+
+      <section id="v-team" hidden>
+        <form class="card" id="memForm" style="display:grid;gap:12px;margin-bottom:16px">
+          <h3>Add a person</h3>
+          <div class="row">
+            <input id="mEmail" type="email" required placeholder="Google account email" style="flex:2 1 240px">
+            <input id="mName" placeholder="Name" style="flex:1 1 160px">
+            <select id="mRole" style="flex:1 1 180px"><option value="member">EB Team Member</option><option value="admin">Admin</option></select>
+            <button class="pri" type="submit">Add</button>
+          </div>
+          <p class="meta">Admins add and edit schools, choose the next school, record reports as sent and manage this list. EB Team Members can see everything but not change it.</p>
         </form>
-        <div class="panel" style="display:grid;gap:10px">
-          <strong>Paste a list</strong>
-          <textarea id="bulk" placeholder="One school per line:&#10;School name, Principal, Email, Phone, City&#10;Chinmaya Vidyalaya Kochi, Mrs. A. Nair, principal@example.com, 98xxxxxx, Kochi"></textarea>
-          <button class="pri" id="bulkBtn" type="button">Import list</button>
-          <p class="hint">Comma- or tab-separated (you can paste straight from Excel). Only the name is required. Rows whose name is already in the list are skipped.</p>
+        <div class="tbl" id="memList"></div>
+      </section>
+
+      <section id="v-settings" hidden>
+        <div class="card" style="display:grid;gap:14px">
+          <div class="g2">
+            <label class="field"><span>Report link for <span id="setQ"></span> (pre-filled for every school)</span><input id="defLink" type="url" placeholder="https://…"></label>
+            <label class="field">Your name (recorded as "Sent by")<input id="me" placeholder="e.g. Arwa"></label>
+          </div>
+          <div class="g2">
+            <label class="field">Report due on day … of each quarter's first month<input id="dueDay" type="number" min="1" max="28"></label>
+            <label class="field">Daily reminder time (calendar)<input id="remAt" type="time"></label>
+            <label class="field">Heads-up before a new quarter (days)<input id="lead" type="number" min="0" max="60"></label>
+          </div>
+          <label class="field">Email message. Placeholders: {principal} {school} {quarter} {link}<textarea id="tpl" style="min-height:200px"></textarea></label>
+          <div class="row"><button class="pri" id="saveSet" type="button">Save settings</button></div>
         </div>
-      </div>
-      <div class="toolbar"><input id="q" type="search" placeholder="Search schools"></div>
-      <div id="schoolList"></div>
+      </section>
     </div>
-    <div id="v-settings" hidden>
-      <div class="grid2">
-        <label class="field">This quarter's report link (pre-filled for every school)
-          <input id="defLink" type="url" placeholder="https://…"></label>
-        <label class="field">Your name (recorded as "Sent by")
-          <input id="me" placeholder="e.g. Arwa"></label>
-      </div>
-      <label class="field">Email message template. Placeholders: {principal} {school} {quarter} {link}
-        <textarea id="tpl" style="min-height:180px"></textarea></label>
-      <div class="row" style="margin-top:12px">
-        <button class="pri" id="saveSet" type="button">Save settings</button>
-      </div>
-    </div>
-    <div id="v-team" hidden>
-      <form class="panel" id="memForm" style="display:grid;gap:10px;margin-bottom:18px">
-        <strong>Add a person</strong>
-        <div class="row">
-          <input id="mEmail" type="email" required placeholder="Google account email" style="flex:2 1 240px">
-          <input id="mName" placeholder="Name" style="flex:1 1 160px">
-          <select id="mRole" style="flex:1 1 180px"><option value="member">EB Team Member</option><option value="admin">Admin</option></select>
-          <button class="pri" type="submit">Add</button>
-        </div>
-        <p class="hint">Admins can add and edit schools, choose the next school, record reports as sent and manage this list. EB Team Members can see everything but can't change it.</p>
-      </form>
-      <div id="memList"></div>
-    </div>
-  </div>
+  </main>
 </div>
 
-<dialog id="dlg"><form class="dlg" id="sentForm" method="dialog">
+<dialog id="dlg"><form class="dlg" id="sentForm">
   <h2 id="dTitle">Mark as sent</h2>
+  <p class="meta" id="dSub" style="margin:-6px 0 0"></p>
   <label class="field">Report link<input id="dLink" type="url" required placeholder="https://…"></label>
-  <div class="row"><label class="field" style="flex:1">Sent on<input id="dDate" type="date" required></label>
-  <label class="field" style="flex:1">Sent by<input id="dBy"></label></div>
-  <label class="field">Notes (optional)<input id="dNotes" placeholder="e.g. sent via WhatsApp too"></label>
-  <div class="row" style="justify-content:flex-end"><button type="button" id="dCancel">Cancel</button><button class="pri" type="submit">Save</button></div>
+  <div class="g2"><label class="field">Sent on<input id="dDate" type="date" required></label><label class="field">Sent by<input id="dBy"></label></div>
+  <label class="field">Notes (optional)<input id="dNotes" placeholder="e.g. also shared on WhatsApp"></label>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
 </form></dialog>
 
-<dialog id="cdlg"><div class="dlg">
-  <h2 id="cMsg">Are you sure?</h2>
-  <div class="row" style="justify-content:flex-end"><button type="button" id="cNo">Cancel</button><button class="pri" type="button" id="cYes">Yes</button></div>
+<dialog id="sdlg"><form class="dlg" id="schoolForm">
+  <h2 id="sTitle">Add school</h2>
+  <label class="field">School name<input id="sName" required></label>
+  <div class="g2"><label class="field">City<input id="sCity"></label><label class="field">Region / country<input id="sRegion" list="regionList"></label></div>
+  <div class="g2"><label class="field">Principal<input id="sPrin"></label><label class="field">Phone<input id="sPhone"></label></div>
+  <label class="field">Principal's email<input id="sEmail" type="email"></label>
+  <datalist id="regionList"></datalist>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
+</form></dialog>
+
+<dialog id="idlg" class="wide"><div class="dlg">
+  <h2>Import from Excel or CSV</h2>
+  <p class="meta" style="margin:0">Columns are matched by heading: <b>School</b>, City, Region, Principal, Email, Phone. Add <b>Quarter</b>, <b>Sent on</b>, Report link, Sent by, Notes to load reports already sent. An exported workbook's "All reports" sheet can be imported back. Schools already on the list are matched by name and only their empty fields are filled.</p>
+  <label class="drop" id="drop"><input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden><b>Choose a file</b> or drop it here</label>
+  <details><summary class="meta" style="cursor:pointer">…or paste rows copied from Excel</summary><textarea id="iPaste" placeholder="Paste with the heading row. Without headings, each line is taken as a school name." style="margin-top:8px"></textarea><button type="button" id="iParse" class="sm" style="margin-top:8px">Preview pasted rows</button></details>
+  <div id="iPrev"></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="button" id="iGo" disabled>Import</button></div>
 </div></dialog>
 
-<div class="toast" id="toast"></div>
+<dialog id="rdlg" class="wide"><div class="dlg">
+  <div class="row" style="justify-content:space-between"><h2>Reminders</h2><button type="button" data-close class="sm">Close</button></div>
+  <div class="rlist" id="rList"></div>
+  <div class="cal"><h3>Add to your calendar</h3>
+    <p class="meta" style="margin:0">Two repeating events that link back to this tracker: a weekday reminder to send the next report, and the quarterly report due date with alerts 7 days and 1 day before. A calendar event can't name the day's school, so the tracker shows which one is next.</p>
+    <div class="row"><a class="btn" id="gDaily" target="_blank" rel="noopener">Google Calendar · daily send</a><a class="btn" id="gQuarter" target="_blank" rel="noopener">Google Calendar · quarterly due date</a><button id="icsBtn" type="button"><svg class="i"><use href="#i-down"/></svg>Download .ics (Outlook, Apple, Google)</button></div>
+    <p class="meta" style="margin:0" id="calNote"></p>
+  </div>
+  <div class="row"><button id="notifBtn" type="button">Turn on browser pop-up</button><span class="meta">Shows these reminders once a day when the tracker is open.</span></div>
+</div></dialog>
+
+<dialog id="ldlg"><form class="dlg" id="linkForm">
+  <h2 id="lTitle">Add the report link</h2>
+  <p class="meta" style="margin:-6px 0 0">Paste the link to the finished report. It goes into every school's email and "sent" entry for that quarter.</p>
+  <label class="field">Report link<input id="lLink" type="url" required placeholder="https://…"></label>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
+</form></dialog>
+
+<dialog id="hdlg" class="wide"><div class="dlg" id="hBody"></div></dialog>
+
+<dialog id="cdlg"><div class="dlg"><h2 id="cMsg">Are you sure?</h2>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="cNo">Cancel</button><button class="pri" type="button" id="cYes">Yes</button></div></div></dialog>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -190,33 +330,48 @@ const firebaseConfig = {
 };
 const fbApp = initializeApp(firebaseConfig);
 const db = getDatabase(fbApp), auth = getAuth(fbApp);
+
+/* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = { get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}} };
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const nice = s => { if(!s) return ''; const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); };
+const pdate = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const nice = s => s ? pdate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '';
+const short = s => s ? pdate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}) : '';
+const norm = s => String(s ?? '').replace(/["\t ]/g,' ').replace(/\s+/g,' ').trim();
+const nkey = s => norm(s).toLowerCase().replace(/\s*-\s*/g,'-').replace(/\s*,\s*/g,',');
+const keyEmail = e => String(e||'').trim().toLowerCase().replaceAll('.', ',');
+const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2400); };
+const ROLE = { admin:'Admin', member:'EB Team Member' };
 const DEFAULT_TPL = "Dear {principal},\n\nGreetings from EduBrisk!\n\nPlease find our quarterly report for {school} ({quarter}) at the link below:\n{link}\n\nWe would be glad to walk you through it at your convenience.\n\nWarm regards,\nTeam EduBrisk";
 
-/* ---- Academic-year quarters: Q1 Apr–Jun, Q2 Jul–Sep, Q3 Oct–Dec, Q4 Jan–Mar ---- */
+/* Academic-year quarters: Q1 Apr–Jun, Q2 Jul–Sep, Q3 Oct–Dec, Q4 Jan–Mar */
 const qOf = d => { const m=d.getMonth()+1, y=d.getFullYear(); const ay=m>=4?y:y-1; return {ay, q: m>=4 ? Math.floor((m-4)/3)+1 : 4}; };
 const keyOf = c => `${c.ay}-${String(c.ay+1).slice(2)}-Q${c.q}`;
+const parseKey = k => { const m=/^(\d{4})-\d{2}-Q([1-4])$/.exec(k||''); return m ? {ay:+m[1], q:+m[2]} : null; };
 const rangeOf = c => { const sm=[3,6,9,0][c.q-1], sy=c.q===4?c.ay+1:c.ay; return [new Date(sy,sm,1), new Date(sy,sm+3,0)]; };
-const labelOf = c => { const [s,e]=rangeOf(c), f=d=>d.toLocaleString('en-IN',{month:'short'}); return `Q${c.q} · ${f(s)}–${f(e)} ${e.getFullYear()} (AY ${c.ay}-${String(c.ay+1).slice(2)})`; };
+const qLabel = c => { const [s,e]=rangeOf(c), f=d=>d.toLocaleString('en-IN',{month:'short'}); return `Q${c.q} · ${f(s)}–${f(e)} ${e.getFullYear()}`; };
+const kLabel = k => { const c=parseKey(k); return c ? qLabel(c) : k; };
 const shift = (c,n) => { const i=c.ay*4+(c.q-1)+n; return {ay:Math.floor(i/4), q:i%4+1}; };
-
 const now = qOf(new Date());
-const cycles = [-3,-2,-1,0,1].map(n => shift(now,n));
 let cur = now;
-$('cycle').innerHTML = cycles.map(c => `<option value="${keyOf(c)}"${keyOf(c)===keyOf(now)?' selected':''}>${esc(labelOf(c))}${keyOf(c)===keyOf(now)?' – current':''}</option>`).join('');
-$('cycle').onchange = e => { cur = cycles.find(c => keyOf(c)===e.target.value); render(); };
 
-let schools = {}, reports = {}, cyc = {}, settings = {}, members = {}, loaded = {s:false,r:false};
-let tab = 'pending', editing = null, user = null, isAdmin = false, started = false;
-const ROLE = { admin:'Admin', member:'EB Team Member' };
-const keyEmail = e => String(e||'').trim().toLowerCase().replaceAll('.', ',');
+/* ---------- state ---------- */
+let schools = {}, reports = {}, cyc = {}, settings = {}, members = {}, loaded = {s:false, r:false};
+let tab = 'quarter', fs = 'all', user = null, isAdmin = false, started = false, plan = null;
 
-/* ---- Sign-in and roles ---- */
+const list = () => Object.entries(schools).map(([id,v]) => ({id,...v})).sort((a,b) => (a.order??0)-(b.order??0) || String(a.name).localeCompare(b.name));
+const active = () => list().filter(s => s.active !== false);
+const K = () => keyOf(cur);
+const rep = (k=K()) => reports[k] || {};
+const defLink = () => cyc[K()]?.link || '';
+const regionOf = s => norm(s.region) || 'Region not set';
+const lastBefore = (id, k) => { const ks = Object.keys(reports).filter(x => x < k && reports[x]?.[id]).sort(); const x = ks.pop(); return x ? {k:x, ...reports[x][id]} : null; };
+const createdKey = s => s.createdAt ? keyOf(qOf(new Date(s.createdAt))) : null;
+
+/* ---------- auth & roles ---------- */
 function gate(msg, btns){ $('app').hidden = true; $('gate').hidden = false; $('gateMsg').textContent = msg; $('gateBtns').innerHTML = btns; }
 $('gate').addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -243,8 +398,8 @@ onAuthStateChanged(auth, async u => {
     if(!s.exists()){ location.reload(); return; }
     isAdmin = s.val()==='admin';
     document.body.classList.toggle('ro', !isAdmin);
-    $('role').textContent = ROLE[s.val()] || s.val(); $('role').className = 'badge' + (isAdmin?' admin':'');
-    if(!isAdmin && ['settings','team'].includes(tab)) document.querySelector('.tabs [data-t="pending"]').click();
+    $('role').textContent = ROLE[s.val()] || s.val(); $('role').className = 'badge' + (isAdmin ? ' admin' : '');
+    if(!isAdmin && ['team','settings'].includes(tab)) showTab('quarter');
     render();
   });
   $('who').textContent = u.displayName || u.email;
@@ -254,196 +409,411 @@ onAuthStateChanged(auth, async u => {
 
 function start(){
   if(started) return; started = true;
-  onValue(ref(db,'.info/connected'), s => { $('status').innerHTML = s.val() ? 'Database: <b>connected</b>' : 'Database: <b class="off">offline – changes will sync when back</b>'; });
-  onValue(ref(db,'schools'), s => { schools = s.val() || {}; loaded.s=true; render(); }, err);
-  onValue(ref(db,'reports'), s => { reports = s.val() || {}; loaded.r=true; render(); }, err);
+  const err = e => toast(`Can't read the database: ${e.message}`);
+  onValue(ref(db,'schools'), s => { schools = s.val() || {}; loaded.s = true; render(); }, err);
+  onValue(ref(db,'reports'), s => { reports = s.val() || {}; loaded.r = true; render(); }, err);
   onValue(ref(db,'cycles'), s => { cyc = s.val() || {}; render(); }, err);
-  onValue(ref(db,'settings'), s => { settings = s.val() || {}; fillSettings(); }, err);
+  onValue(ref(db,'settings'), s => { settings = s.val() || {}; const c = cfg(); $('tpl').value = settings.template || DEFAULT_TPL; $('dueDay').value = c.dueDay; $('remAt').value = c.remAt; $('lead').value = c.lead; render(); }, err);
   onValue(ref(db,'members'), s => { members = s.val() || {}; renderMembers(); }, err);
+  $('me').value = ls.get('prt_me') || '';
 }
-function err(e){ $('status').innerHTML = `<b class="off">Can't read the database: ${esc(e.message)}</b> – check the Realtime Database rules.`; }
 const denied = x => toast(/permission/i.test(x?.message||'') ? 'Only admins can do that' : `Couldn't save: ${x?.message||x}`);
 
-function renderMembers(){
-  const rows = Object.entries(members).map(([k,v])=>({k,...v})).sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1) || String(a.email).localeCompare(b.email));
-  const mine = keyEmail(user?.email);
-  $('memList').innerHTML = `<table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${
-    rows.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td>
-      <td><select data-role="${esc(m.k)}" ${m.k===mine?'disabled':''} aria-label="Role">${Object.entries(ROLE).map(([v,l])=>`<option value="${v}"${m.role===v?' selected':''}>${l}</option>`).join('')}</select></td>
-      <td>${m.k===mine?'<span class="hint">You</span>':`<button class="sm" data-rmmem="${esc(m.k)}">Remove</button>`}</td></tr>`).join('')}</tbody></table>`;
-}
-$('memForm').onsubmit = async e => {
-  e.preventDefault(); const email = $('mEmail').value.trim().toLowerCase();
-  try{ await set(ref(db,`members/${keyEmail(email)}`), { email, name:$('mName').value.trim(), role:$('mRole').value, addedBy:user.email, ts:Date.now() }); e.target.reset(); toast(`Added ${email}`); }catch(x){ denied(x); }
-};
-document.addEventListener('change', async e => {
-  const k = e.target.dataset?.role; if(!k) return;
-  try{ await update(ref(db,`members/${k}`), { role:e.target.value }); toast('Role updated'); }catch(x){ denied(x); }
-});
+/* ---------- message ---------- */
+function message(s){ return (settings.template || DEFAULT_TPL).replaceAll('{principal}', s.principal || 'Sir/Madam').replaceAll('{school}', s.name).replaceAll('{quarter}', qLabel(cur)).replaceAll('{link}', defLink() || '[report link]'); }
+function mailto(s){ return `mailto:${encodeURIComponent(s.email||'')}?subject=${encodeURIComponent(`EduBrisk quarterly report – ${qLabel(cur)}`)}&body=${encodeURIComponent(message(s))}`; }
+const workdaysLeft = () => workdaysLeftQ(cur);
+function workdaysLeftQ(c){ const [,end] = rangeOf(c); const d = new Date(); d.setHours(0,0,0,0); let n = 0; for(; d <= end; d.setDate(d.getDate()+1)){ const w = d.getDay(); if(w && w !== 6) n++; } return n; }
 
-const list = () => Object.entries(schools).map(([id,v]) => ({id,...v})).sort((a,b) => (a.order??0)-(b.order??0) || String(a.name).localeCompare(b.name));
-const rep = () => reports[keyOf(cur)] || {};
-const defLink = () => cyc[keyOf(cur)]?.link || '';
-const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2200); };
-
-function workdaysLeft(){ const [,end]=rangeOf(cur); const d=new Date(); d.setHours(0,0,0,0); let n=0; for(;d<=end;d.setDate(d.getDate()+1)){ const w=d.getDay(); if(w!==0&&w!==6) n++; } return n; }
-function message(s){ const t = settings.template || DEFAULT_TPL; return t.replaceAll('{principal}', s.principal || 'Sir/Madam').replaceAll('{school}', s.name).replaceAll('{quarter}', labelOf(cur).split(' (')[0]).replaceAll('{link}', defLink() || '[report link]'); }
-function mailto(s){ return `mailto:${encodeURIComponent(s.email||'')}?subject=${encodeURIComponent(`EduBrisk quarterly report – ${labelOf(cur).split(' (')[0]}`)}&body=${encodeURIComponent(message(s))}`; }
-
+/* ---------- render ---------- */
 function render(){
   if(!loaded.s || !loaded.r) return;
-  const all = list().filter(s => s.active !== false), r = rep();
-  const pending = all.filter(s => !r[s.id]), sent = all.filter(s => r[s.id]);
-  const isNow = keyOf(cur)===keyOf(now);
-  if(document.activeElement!==$('defLink')) $('defLink').value = defLink();
-  $('cP').textContent = `(${pending.length})`; $('cS').textContent = `(${sent.length})`;
-  const pct = all.length ? Math.round(sent.length/all.length*100) : 0;
-  $('pct').textContent = all.length ? `${sent.length} / ${all.length}` : '0';
-  $('barfill').style.width = pct+'%';
-  const wl = isNow ? workdaysLeft() : 0;
-  $('facts').innerHTML = `<div><b>${pct}%</b>complete</div><div><b>${pending.length}</b>still to send</div>`+
-    (isNow ? `<div><b>${wl}</b>working days left</div><div><b>${wl? Math.ceil(pending.length/wl):pending.length}</b>per day needed</div>` : '');
-
-  const pinId = cyc[keyOf(cur)]?.next, pinned = pending.find(s => s.id===pinId);
-  const nx = pinned || pending[0];
-  $('slip').innerHTML = !all.length
-    ? `<p class="lab">Get started</p><p class="next">No schools yet</p><p class="who">${isAdmin?'Open the Schools tab and paste the list.':'An admin needs to add the schools.'}</p><button class="pri adm" data-go="schools">Add schools</button>`
-    : !nx ? `<p class="lab">${esc(labelOf(cur).split(' (')[0])}</p><p class="next">All ${all.length} schools have received the report</p><p class="who">Nothing left to send this quarter.</p>`
-    : `<p class="lab">${isNow?"Today's school":'Next pending school'} · ${pending.length} left${pinned?'<span class="pin">Set by admin</span>':''}</p>
-       <p class="next">${esc(nx.name)}</p>
-       <p class="who">${esc(nx.principal||'Principal not added')}${nx.email?` · ${esc(nx.email)}`:''}${nx.phone?` · <span class="nowrap">${esc(nx.phone)}</span>`:''}</p>
-       ${defLink()?'':'<p class="hint" style="margin:-8px 0 12px">Add this quarter\'s report link under Settings so it is filled into the email.</p>'}
-       <div class="row"><a href="${esc(mailto(nx))}"><button tabindex="-1">Open email draft</button></a>
-       <button data-copy="${esc(nx.id)}">Copy message</button>
-       <button class="pri adm" data-sent="${esc(nx.id)}">Mark as sent</button></div>
-       <label class="field adm" style="margin-top:16px">Change the next school
-         <select id="pickNext"><option value="">Follow list order (${esc(pending[0].name)})</option>${pending.map(s=>`<option value="${esc(s.id)}"${s.id===pinId&&pinned?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>`;
-
-  $('v-pending').innerHTML = !pending.length ? `<p class="empty">${all.length?'No pending schools this quarter.':'No schools yet.'}</p>` :
-    `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Principal</th><th>Contact</th><th></th></tr></thead><tbody>${
-    pending.map((s,i)=>`<tr><td class="n">${i+1}</td><td><strong>${esc(s.name)}</strong>${s.id===nx.id?'<span class="pin">Next</span>':''}${s.city?`<br><span class="hint">${esc(s.city)}</span>`:''}</td><td>${esc(s.principal)}</td><td>${esc(s.email)}${s.phone?`<br><span class="nowrap">${esc(s.phone)}</span>`:''}</td>
-    <td class="nowrap"><button class="sm" data-copy="${esc(s.id)}">Copy msg</button> ${s.id===nx.id?'':`<button class="sm adm" data-next="${esc(s.id)}">Set as next</button> `}<button class="sm pri adm" data-sent="${esc(s.id)}">Mark sent</button></td></tr>`).join('')}</tbody></table>`;
-
-  const sentRows = sent.map(s => ({...s, rp:r[s.id]})).sort((a,b) => String(b.rp.sentOn).localeCompare(a.rp.sentOn));
-  $('v-sent').innerHTML = !sentRows.length ? '<p class="empty">Nothing sent yet this quarter.</p>' :
-    `<table class="stack"><thead><tr><th>School</th><th>Sent on</th><th>Report</th><th>Sent by</th><th>Notes</th><th></th></tr></thead><tbody>${
-    sentRows.map(s=>`<tr><td><strong>${esc(s.name)}</strong><br><span class="hint">${esc(s.principal)}</span></td><td class="nowrap">${esc(nice(s.rp.sentOn))}</td>
-    <td>${/^https?:\/\//i.test(s.rp.link||'')?`<a href="${esc(s.rp.link)}" target="_blank" rel="noopener">Open report</a>`:esc(s.rp.link)}</td><td>${esc(s.rp.sentBy)}</td><td>${esc(s.rp.notes)}</td>
-    <td class="nowrap"><button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button></td></tr>`).join('')}</tbody></table>`;
-
+  const isNow = K() === keyOf(now), r = rep();
+  $('qLabel').textContent = qLabel(cur); $('qNow').hidden = isNow; $('qNext').disabled = K() >= keyOf(shift(now,1));
+  $('setQ').textContent = qLabel(cur);
+  if(document.activeElement !== $('defLink')) $('defLink').value = defLink();
+  const all = active(), pending = all.filter(s => !r[s.id]), sent = all.filter(s => r[s.id]);
+  const pinId = cyc[K()]?.next, pinned = pending.find(s => s.id === pinId), nx = pinned || pending[0];
+  renderHero(all, pending, nx, pinned, isNow);
+  renderStats(all, pending, sent, r, isNow);
+  renderQuarter(all, nx, r);
+  renderHistory();
   renderSchools();
-  maybeNotify(nx, pending.length);
+  $('regionList').innerHTML = [...new Set(list().map(s => norm(s.region)).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+  renderNotices(); maybeNotify();
+}
+
+function renderHero(all, pending, nx, pinned, isNow){
+  if(!all.length){ $('slip').innerHTML = `<div class="eyebrow">Get started</div><div class="name">No schools on the list yet</div><p class="info">${isAdmin ? 'Import your school list from Excel to begin.' : 'An admin needs to add the schools.'}</p><div class="row"><button class="pri adm" data-go="schools">Add schools</button></div>`; return; }
+  if(!nx){ $('slip').innerHTML = `<div class="eyebrow">${esc(qLabel(cur))}</div><div class="name">All ${all.length} schools have received this quarter's report</div><p class="info">Nothing left to send. Next quarter every school will show as due again.</p>`; return; }
+  const last = lastBefore(nx.id, K());
+  $('slip').innerHTML = `
+    <div class="eyebrow">${isNow ? "Today's school" : 'Next due'} · ${pending.length} of ${all.length} still due ${pinned ? '<span class="tag">Chosen by admin</span>' : ''}</div>
+    <div class="name">${esc(nx.name)}</div>
+    <div class="info">${[nx.city, norm(nx.region)].filter(Boolean).map(esc).join(', ') ? `<span>${[nx.city, norm(nx.region)].filter(Boolean).map(esc).join(', ')}</span>` : ''}<span>${esc(nx.principal || 'Principal not added')}</span>${nx.email ? `<span>${esc(nx.email)}</span>` : ''}${nx.phone ? `<span>${esc(nx.phone)}</span>` : ''}</div>
+    ${defLink() ? '' : `<p class="info" style="margin:0">This quarter's report hasn't been added yet.${isAdmin ? ` <button class="link" data-mklink="${K()}" style="color:#ffb3a3;font-size:15px">Add report link</button>` : ''}</p>`}
+    <div class="row">
+      <a class="btn" href="${esc(mailto(nx))}"><svg class="i"><use href="#i-mail"/></svg>Email draft</a>
+      <button data-copy="${esc(nx.id)}"><svg class="i"><use href="#i-copy"/></svg>Copy message</button>
+      <button class="pri adm" data-sent="${esc(nx.id)}"><svg class="i"><use href="#i-check"/></svg>Mark as sent</button>
+    </div>
+    <label class="field adm" style="color:#c9c6bf">Choose a different school
+      <select id="pickNext"><option value="">Follow list order (${esc(pending[0].name)})</option>${pending.map(s => `<option value="${esc(s.id)}"${pinned && s.id === pinned.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <div class="lastline">${last ? `Last report: ${esc(kLabel(last.k))}, sent ${esc(nice(last.sentOn))}${last.link ? ` · <a href="${esc(last.link)}" target="_blank" rel="noopener" style="color:#ffb3a3">open</a>` : ''}` : 'First report to this school.'}
+      · <button class="link" data-detail="${esc(nx.id)}" style="color:#f3f1ec;font-size:14px">Full history</button></div>`;
+}
+
+function renderStats(all, pending, sent, r, isNow){
+  const pct = all.length ? Math.round(sent.length / all.length * 100) : 0;
+  $('ringP').style.strokeDashoffset = 339.3 * (1 - pct/100);
+  $('ringV').innerHTML = `<span>${pct}%<small>${sent.length} of ${all.length} sent</small></span>`;
+  const wl = isNow ? workdaysLeft() : 0;
+  $('kpis').innerHTML = `<div class="kpi"><b>${pending.length}</b><span>still due</span></div><div class="kpi"><b>${sent.length}</b><span>sent</span></div>` +
+    (isNow ? `<div class="kpi"><b>${wl}</b><span>working days left</span></div><div class="kpi"><b>${wl ? Math.ceil(pending.length/wl) : pending.length}</b><span>a day to finish</span></div>` : `<div class="kpi"><b>${esc(qLabel(cur).split(' · ')[1])}</b><span>quarter shown</span></div>`);
+  const g = {}; all.forEach(s => { const k = regionOf(s); g[k] ??= {t:0, s:0}; g[k].t++; if(r[s.id]) g[k].s++; });
+  const rows = Object.entries(g).sort((a,b) => b[1].t - a[1].t);
+  $('regions').innerHTML = rows.length ? rows.map(([k,v]) => `<div class="rg"><span>${esc(k)}</span><span class="tr"><i style="width:${v.s/v.t*100}%"></i></span><span>${v.s}/${v.t}</span></div>`).join('') : '';
+  $('regions').hidden = !rows.length;
+}
+
+function renderQuarter(all, nx, r){
+  const regions = [...new Set(all.map(regionOf))].sort();
+  const fr = $('fr').value;
+  $('fr').innerHTML = `<option value="">All regions</option>` + regions.map(x => `<option${x === fr ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const cnt = { all: all.length, pending: all.filter(s => !r[s.id]).length, sent: all.filter(s => r[s.id]).length };
+  $('fs').innerHTML = [['all','All'],['pending','Due'],['sent','Sent']].map(([k,l]) => `<button type="button" data-fs="${k}" aria-pressed="${fs === k}">${l} ${cnt[k]}</button>`).join('');
+  const q = $('fq').value.trim().toLowerCase(), frv = $('fr').value;
+  const rows = all.filter(s => (!frv || regionOf(s) === frv) && (fs === 'all' || (fs === 'sent') === !!r[s.id]) && (!q || [s.name, s.principal, s.city, s.region, s.email].join(' ').toLowerCase().includes(q)));
+  if(nx) rows.sort((a,b) => (b.id === nx.id) - (a.id === nx.id));
+  $('qTable').innerHTML = !rows.length ? `<p class="empty">${all.length ? 'No schools match these filters.' : 'No schools yet.'}</p>` :
+  `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Principal</th><th>${esc(qLabel(cur).split(' · ')[0])} status</th><th>Previous report</th><th></th></tr></thead><tbody>${rows.map((s,i) => {
+    const rp = r[s.id], last = lastBefore(s.id, K()), isNx = nx && s.id === nx.id;
+    const st = rp ? `<span class="st sent"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Sent ${esc(short(rp.sentOn))}</span>` : isNx ? '<span class="st next">Next</span>' : '<span class="st pend">Due</span>';
+    const act = rp
+      ? `${rp.link ? `<a class="btn sm" href="${esc(rp.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>`
+      : `<button class="sm" data-copy="${esc(s.id)}" title="Copy message"><svg class="i"><use href="#i-copy"/></svg></button> ${isNx ? '' : `<button class="sm adm" data-next="${esc(s.id)}">Make next</button> `}<button class="sm pri adm" data-sent="${esc(s.id)}">Mark sent</button>`;
+    return `<tr class="${isNx && !rp ? 'is-next' : ''}"><td class="n">${i+1}</td>
+      <td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc([s.city, norm(s.region)].filter(Boolean).join(', '))}</div></td>
+      <td>${esc(s.principal) || '<span class="meta">Not added</span>'}<div class="meta">${esc(s.email)}</div></td>
+      <td>${st}</td>
+      <td>${last ? `${esc(kLabel(last.k).split(' · ')[0])} · ${esc(short(last.sentOn))}<div class="meta">${esc(kLabel(last.k).split(' · ')[1])}</div>` : '<span class="meta">None yet</span>'}</td>
+      <td class="act">${act}</td></tr>`; }).join('')}</tbody></table>`;
+}
+
+function histKeys(){
+  const ks = new Set([0,1,2,3].map(n => keyOf(shift(now, -n))));
+  Object.keys(reports).forEach(k => { if(parseKey(k)) ks.add(k); });
+  return [...ks].filter(k => k <= keyOf(now)).sort().slice(-8);
+}
+function renderHistory(){
+  const all = active(), ks = histKeys(), nowK = keyOf(now);
+  $('hTable').innerHTML = !all.length ? '<p class="empty">No schools yet.</p>' :
+  `<table class="hist"><thead><tr><th>School</th>${ks.map(k => `<th>${esc(kLabel(k).split(' · ')[0])}<div class="meta">${esc(kLabel(k).split(' · ')[1])}</div></th>`).join('')}<th>Sent</th></tr></thead><tbody>${all.map(s => {
+    const ck = createdKey(s); let n = 0;
+    const cells = ks.map(k => { const rp = reports[k]?.[s.id];
+      if(rp){ n++; return `<td>${rp.link ? `<a class="cell c-sent" href="${esc(rp.link)}" target="_blank" rel="noopener" title="Open report">${esc(short(rp.sentOn))}</a>` : `<span class="cell c-sent">${esc(short(rp.sentOn))}</span>`}</td>`; }
+      if(ck && k < ck) return '<td><span class="cell c-na">–</span></td>';
+      return k === nowK ? '<td><span class="cell c-due">Due</span></td>' : '<td><span class="cell c-miss">Not sent</span></td>'; }).join('');
+    return `<tr><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(regionOf(s))}</div></td>${cells}<td><b>${n}</b>/${ks.length}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function renderSchools(){
-  const q = $('q').value.trim().toLowerCase(), all = list(), r = rep();
-  const rows = all.filter(s => !q || [s.name,s.principal,s.email,s.city].join(' ').toLowerCase().includes(q));
-  $('schoolList').innerHTML = !all.length ? '<p class="empty">No schools yet – add one or paste your list above.</p>' :
-    `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Principal</th><th>Email</th><th>Phone</th><th>City</th><th>This quarter</th><th></th></tr></thead><tbody>${
-    rows.map(s => editing===s.id
-      ? `<tr><td class="n">${all.indexOf(s)+1}</td><td><input id="eN" value="${esc(s.name)}"></td><td><input id="eP" value="${esc(s.principal)}"></td><td><input id="eE" value="${esc(s.email)}"></td><td><input id="eT" value="${esc(s.phone)}"></td><td><input id="eC" value="${esc(s.city)}"></td><td></td>
-         <td class="nowrap"><button class="sm pri" data-save="${esc(s.id)}">Save</button> <button class="sm" data-cancel>Cancel</button></td></tr>`
-      : `<tr><td class="n">${all.indexOf(s)+1}</td><td><strong>${esc(s.name)}</strong></td><td>${esc(s.principal)}</td><td>${esc(s.email)}</td><td class="nowrap">${esc(s.phone)}</td><td>${esc(s.city)}</td>
-         <td>${s.active===false?'Paused':r[s.id]?'Sent':'Pending'}</td>
-         <td class="nowrap adm"><button class="sm" data-up="${esc(s.id)}" aria-label="Move up">↑</button> <button class="sm" data-down="${esc(s.id)}" aria-label="Move down">↓</button> <button class="sm" data-edit="${esc(s.id)}">Edit</button> <button class="sm" data-pause="${esc(s.id)}">${s.active===false?'Resume':'Pause'}</button> <button class="sm" data-del="${esc(s.id)}">Delete</button></td></tr>`).join('')}</tbody></table>
-    <p class="hint">The order here is the order the daily "next school" follows. Paused schools are left out of the count.</p>`;
+  const q = $('sq').value.trim().toLowerCase(), all = list(), r = rep();
+  const rows = all.filter(s => !q || [s.name, s.principal, s.email, s.city, s.region].join(' ').toLowerCase().includes(q));
+  $('sTable').innerHTML = !all.length ? `<p class="empty">No schools yet. ${isAdmin ? 'Use Import to load your Excel list.' : ''}</p>` :
+  `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Region</th><th>Principal</th><th>Contact</th><th>Status</th><th class="adm"></th></tr></thead><tbody>${rows.map(s => `<tr>
+    <td class="n">${all.indexOf(s)+1}</td>
+    <td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(s.city)}</div></td>
+    <td>${esc(norm(s.region)) || '<span class="meta">Not set</span>'}</td>
+    <td>${esc(s.principal) || '<span class="meta">Not added</span>'}</td>
+    <td>${esc(s.email)}${s.phone ? `<div class="meta">${esc(s.phone)}</div>` : ''}</td>
+    <td>${s.active === false ? '<span class="st off">Paused</span>' : r[s.id] ? '<span class="st sent">Sent</span>' : '<span class="st pend">Due</span>'}</td>
+    <td class="act adm"><button class="sm" data-up="${esc(s.id)}" aria-label="Move up">↑</button> <button class="sm" data-down="${esc(s.id)}" aria-label="Move down">↓</button> <button class="sm" data-edit="${esc(s.id)}">Edit</button> <button class="sm" data-pause="${esc(s.id)}">${s.active === false ? 'Resume' : 'Pause'}</button> <button class="sm" data-del="${esc(s.id)}">Delete</button></td></tr>`).join('')}</tbody></table>`;
 }
 
-function fillSettings(){
-  $('tpl').value = settings.template || DEFAULT_TPL;
-  $('me').value = ls.get('prt_me') || '';
-  $('defLink').value = defLink();
-  render();
+function renderMembers(){
+  const rows = Object.entries(members).map(([k,v]) => ({k,...v})).sort((a,b) => (a.role === b.role ? 0 : a.role === 'admin' ? -1 : 1) || String(a.email).localeCompare(b.email));
+  const mine = keyEmail(user?.email);
+  $('memList').innerHTML = `<table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead><tbody>${rows.map(m => `<tr><td>${esc(m.name) || '<span class="meta">–</span>'}</td><td>${esc(m.email)}</td>
+    <td><select data-role="${esc(m.k)}" ${m.k === mine ? 'disabled' : ''} aria-label="Role">${Object.entries(ROLE).map(([v,l]) => `<option value="${v}"${m.role === v ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td class="act">${m.k === mine ? '<span class="meta">You</span>' : `<button class="sm" data-rmmem="${esc(m.k)}">Remove</button>`}</td></tr>`).join('')}</tbody></table>`;
 }
 
-function maybeNotify(nx, left){
-  if(!nx || keyOf(cur)!==keyOf(now) || !('Notification' in window) || Notification.permission!=='granted') return;
-  const today = ymd(new Date()); if(ls.get('prt_notified')===today) return;
+function openDetail(id){
+  const s = schools[id]; if(!s) return;
+  const ks = new Set(Object.keys(reports).filter(k => reports[k]?.[id])); const ck = createdKey(s);
+  for(let c = ck ? parseKey(ck) : shift(now,-3); keyOf(c) <= keyOf(now); c = shift(c,1)) ks.add(keyOf(c));
+  const items = [...ks].sort().reverse().map(k => { const rp = reports[k]?.[id];
+    return `<li><div><b>${esc(kLabel(k).split(' · ')[0])}</b><div class="meta">${esc(kLabel(k).split(' · ')[1])}</div></div><div>${rp
+      ? `<span class="st sent">Sent ${esc(nice(rp.sentOn))}</span> ${rp.link ? `<a href="${esc(rp.link)}" target="_blank" rel="noopener">Open report</a>` : ''}<div class="meta">${esc([rp.sentBy && 'by ' + rp.sentBy, rp.notes].filter(Boolean).join(' · '))}</div>`
+      : k === keyOf(now) ? '<span class="st pend">Due this quarter</span>' : '<span class="st off">Not sent</span>'}</div></li>`; }).join('');
+  $('hBody').innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div><h2>${esc(s.name)}</h2><p class="meta" style="margin:6px 0 0">${esc([s.city, norm(s.region)].filter(Boolean).join(', '))}</p></div><button type="button" data-close class="sm">Close</button></div>
+    <p style="margin:0">${esc(s.principal || 'Principal not added')}${s.email ? ` · ${esc(s.email)}` : ''}${s.phone ? ` · ${esc(s.phone)}` : ''}</p>
+    <ul class="timeline">${items}</ul>
+    <div class="row adm"><button type="button" data-edit="${esc(id)}">Edit school</button>${rep()[id] ? '' : `<button class="pri" type="button" data-sent="${esc(id)}">Mark sent for ${esc(qLabel(cur).split(' · ')[0])}</button>`}</div>`;
+  if(!$('hdlg').open) $('hdlg').showModal();
+}
+
+/* ---------- reminders & calendar ---------- */
+const cfg = () => ({ dueDay: Math.min(28, Math.max(1, +settings.dueDay || 10)), remAt: settings.remAt || '09:30', lead: settings.leadDays ?? 14 });
+const dueOf = c => { const [st] = rangeOf(c); return new Date(st.getFullYear(), st.getMonth(), cfg().dueDay); };
+const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const days = (a,b) => Math.round((b - a) / 864e5);
+function reminders(){
+  const out = [], nk = keyOf(now), t = today0(), Q = qLabel(now).split(' · ')[0];
+  if(!loaded.s || !active().length) return out;
+  if(!cyc[nk]?.link){ const due = dueOf(now), d = days(t, due);
+    out.push(d >= 0
+      ? { lvl: d <= 3 ? 'alert' : 'warn', create: nk, title: `Create the ${Q} report`, body: `Due ${nice(ymd(due))} – ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : d + ' days left'}. Add its link here once it's ready so sending can start.` }
+      : { lvl: 'alert', create: nk, title: `The ${Q} report is ${-d} day${d === -1 ? '' : 's'} overdue`, body: `It was due ${nice(ymd(due))}. Schools can't be sent the report until its link is added.` }); }
+  const nq = shift(now,1), [ns] = rangeOf(nq), dn = days(t, ns);
+  if(dn <= cfg().lead && !cyc[keyOf(nq)]?.link) out.push({ lvl: 'info', create: keyOf(nq), title: `Start preparing the ${qLabel(nq).split(' · ')[0]} report`, body: `${qLabel(nq)} begins ${nice(ymd(ns))} (in ${dn} days). That report is due ${nice(ymd(dueOf(nq)))}.` });
+  const r = reports[nk] || {}, pend = active().filter(s => !r[s.id]), nx = pend.find(s => s.id === cyc[nk]?.next) || pend[0];
+  if(cyc[nk]?.link && nx){ const wl = workdaysLeftQ(now), per = wl ? Math.ceil(pend.length / wl) : pend.length;
+    out.push({ lvl: per > 1 ? 'warn' : 'info', school: nx.id, title: `Send today's report to ${nx.name}`, body: `${pend.length} school${pend.length === 1 ? '' : 's'} still due, ${wl} working days left${per > 1 ? ` – about ${per} a day needed to finish on time` : ''}.` }); }
+  return out;
+}
+function noticeHTML(x, inDialog){
+  const acts = [];
+  if(x.create && isAdmin) acts.push(`<button class="sm pri" data-mklink="${esc(x.create)}">Add report link</button>`);
+  if(x.school){ acts.push(`<button class="sm" data-detail="${esc(x.school)}">Open school</button>`); if(isAdmin) acts.push(`<button class="sm pri" data-sentnow="${esc(x.school)}">Mark sent</button>`); }
+  if(!inDialog) acts.push('<button class="sm" data-cal>Add to calendar</button>');
+  return `<div class="notice ${x.lvl}"><div><b>${esc(x.title)}</b><p>${esc(x.body)}</p></div><div class="row">${acts.join('')}</div></div>`;
+}
+function renderNotices(){
+  const rs = reminders();
+  $('bellN').hidden = !rs.length; $('bellN').textContent = rs.length;
+  $('notices').innerHTML = rs.filter(x => x.create).map(x => noticeHTML(x, false)).join('');
+  if($('rdlg').open) $('rList').innerHTML = rs.length ? rs.map(x => noticeHTML(x, true)).join('') : '<p class="meta">Nothing needs attention right now.</p>';
+}
+function maybeNotify(){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  const rs = reminders(); if(!rs.length) return;
+  const today = ymd(new Date()); if(ls.get('prt_notified') === today) return;
   ls.set('prt_notified', today);
-  try{ new Notification("Today's EduBrisk report", { body: `Send to ${nx.name}${nx.principal?' – '+nx.principal:''}. ${left} school(s) left this quarter.` }); }catch{}
+  try{ new Notification('EduBrisk report reminders', { body: rs.map(x => x.title).join('\n') }); }catch{}
 }
+const trackerUrl = () => location.origin + location.pathname;
+const dstr = d => `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+function calInfo(){
+  const [h,m] = cfg().remAt.split(':').map(Number), start = new Date(); start.setHours(h, m, 0, 0);
+  const end = new Date(start.getTime() + 15*60000), t = d => `${dstr(d)}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  let due = dueOf(now); if(due < today0()) due = dueOf(shift(now,1));
+  const due2 = new Date(due.getFullYear(), due.getMonth(), due.getDate() + 1);
+  return { start, end, t, due, due2 };
+}
+function openReminders(){
+  const { start, end, t, due, due2 } = calInfo(), u = trackerUrl(), base = 'https://calendar.google.com/calendar/render?action=TEMPLATE';
+  $('gDaily').href = `${base}&text=${encodeURIComponent('Send EduBrisk report to the next school')}&dates=${t(start)}/${t(end)}&ctz=Asia/Kolkata&recur=${encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR')}&details=${encodeURIComponent("Open the tracker to see today's school and mark it sent:\n" + u)}`;
+  $('gQuarter').href = `${base}&text=${encodeURIComponent('EduBrisk quarterly report due')}&dates=${dstr(due)}/${dstr(due2)}&recur=${encodeURIComponent('RRULE:FREQ=MONTHLY;INTERVAL=3')}&details=${encodeURIComponent("Create this quarter's EduBrisk report for principals and add its link in the tracker:\n" + u)}`;
+  $('calNote').textContent = `Daily send: weekdays at ${cfg().remAt} IST. Report due: ${nice(ymd(due))}, repeating every quarter. Change these under Settings, then add the events again.`;
+  if(!$('rdlg').open) $('rdlg').showModal(); renderNotices();
+}
+function downloadIcs(){
+  const { start, end, t, due, due2 } = calInfo(), u = trackerUrl();
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+  const tx = x => x.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g, c => '\\' + c);
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EduBrisk//Principal Reports//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE','TZID:Asia/Kolkata','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0530','TZOFFSETTO:+0530','TZNAME:IST','END:STANDARD','END:VTIMEZONE',
+    'BEGIN:VEVENT',`UID:daily-send-${stamp}@edubrisk`,`DTSTAMP:${stamp}`,`DTSTART;TZID=Asia/Kolkata:${t(start)}`,`DTEND;TZID=Asia/Kolkata:${t(end)}`,'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+    'SUMMARY:Send EduBrisk report to the next school',`DESCRIPTION:${tx("Open the tracker to see today's school and mark it sent:\n" + u)}`,`URL:${u}`,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Send the next EduBrisk report','TRIGGER:PT0M','END:VALARM','END:VEVENT',
+    'BEGIN:VEVENT',`UID:quarterly-report-${stamp}@edubrisk`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${dstr(due)}`,`DTEND;VALUE=DATE:${dstr(due2)}`,'RRULE:FREQ=MONTHLY;INTERVAL=3',
+    'SUMMARY:EduBrisk quarterly report due',`DESCRIPTION:${tx("Create this quarter's report for principals and add its link in the tracker:\n" + u)}`,`URL:${u}`,
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:EduBrisk quarterly report due in 7 days','TRIGGER:-P7D','END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:EduBrisk quarterly report due tomorrow','TRIGGER:-P1D','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type:'text/calendar' }));
+  a.download = 'EduBrisk-report-reminders.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Calendar file downloaded – open it to add the events');
+}
+$('bellBtn').onclick = openReminders;
+$('icsBtn').onclick = downloadIcs;
+$('linkForm').onsubmit = async e => {
+  e.preventDefault(); const k = e.target.dataset.k, v = $('lLink').value.trim();
+  const upd = { [`cycles/${k}/link`]: v }; if(!cyc[k]?.createdOn){ upd[`cycles/${k}/createdOn`] = ymd(new Date()); upd[`cycles/${k}/createdBy`] = user.email; }
+  try{ await update(ref(db), upd); }catch(x){ return denied(x); }
+  $('ldlg').close(); toast(`${kLabel(k)} report link saved`);
+};
 
-function confirmBox(msg){ return new Promise(res => { $('cMsg').textContent = msg; const d=$('cdlg'); d.showModal(); $('cYes').onclick=()=>{d.close();res(true)}; $('cNo').onclick=()=>{d.close();res(false)}; }); }
+/* ---------- dialogs & actions ---------- */
+function confirmBox(msg){ return new Promise(res => { $('cMsg').textContent = msg; const d = $('cdlg'); d.showModal(); $('cYes').onclick = () => { d.close(); res(true); }; $('cNo').onclick = () => { d.close(); res(false); }; }); }
+function showTab(t){ tab = t; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t)); ['quarter','history','schools','team','settings'].forEach(v => $('v-'+v).hidden = v !== t); }
 
 function openSent(id){
   const s = schools[id], r = rep()[id];
-  $('dTitle').textContent = `${r?'Edit':'Mark as sent'}: ${s.name}`;
+  $('dTitle').textContent = r ? 'Edit sent report' : 'Mark as sent'; $('dSub').textContent = `${s.name} · ${qLabel(cur)}`;
   $('dLink').value = r?.link || defLink(); $('dDate').value = r?.sentOn || ymd(new Date());
   $('dBy').value = r?.sentBy || ls.get('prt_me') || user?.displayName || ''; $('dNotes').value = r?.notes || '';
-  $('sentForm').dataset.id = id; $('dlg').showModal(); $('dLink').focus();
+  $('sentForm').dataset.id = id; if($('hdlg').open) $('hdlg').close(); $('dlg').showModal();
 }
-$('dCancel').onclick = () => $('dlg').close();
 $('sentForm').onsubmit = async e => {
   e.preventDefault(); const id = e.target.dataset.id;
-  if($('dBy').value) ls.set('prt_me', $('dBy').value.trim());
-  const upd = { [`reports/${keyOf(cur)}/${id}`]: { link:$('dLink').value.trim(), sentOn:$('dDate').value, sentBy:$('dBy').value.trim(), notes:$('dNotes').value.trim(), recordedBy:user.email, ts:Date.now() } };
-  if(cyc[keyOf(cur)]?.next===id) upd[`cycles/${keyOf(cur)}/next`] = null;
-  try{ await update(ref(db), upd); }catch(x){ denied(x); return; }
-  $('dlg').close(); toast(`Marked as sent: ${schools[id].name}`);
+  if($('dBy').value.trim()) ls.set('prt_me', $('dBy').value.trim());
+  const upd = { [`reports/${K()}/${id}`]: { link:$('dLink').value.trim(), sentOn:$('dDate').value, sentBy:$('dBy').value.trim(), notes:$('dNotes').value.trim(), recordedBy:user.email, ts:Date.now() } };
+  if(cyc[K()]?.next === id) upd[`cycles/${K()}/next`] = null;
+  try{ await update(ref(db), upd); }catch(x){ return denied(x); }
+  $('dlg').close(); toast(`Sent to ${schools[id].name} recorded`);
+};
+
+function openSchool(id){
+  const s = id ? schools[id] : {};
+  $('sTitle').textContent = id ? 'Edit school' : 'Add school'; $('schoolForm').dataset.id = id || '';
+  $('sName').value = s.name || ''; $('sCity').value = s.city || ''; $('sRegion').value = s.region || '';
+  $('sPrin').value = s.principal || ''; $('sPhone').value = s.phone || ''; $('sEmail').value = s.email || '';
+  if($('hdlg').open) $('hdlg').close(); $('sdlg').showModal();
+}
+const maxOrder = () => list().reduce((m,s) => Math.max(m, s.order ?? 0), -1);
+$('schoolForm').onsubmit = async e => {
+  e.preventDefault(); const id = e.target.dataset.id;
+  const v = { name:norm($('sName').value), city:norm($('sCity').value), region:norm($('sRegion').value), principal:norm($('sPrin').value), phone:norm($('sPhone').value), email:$('sEmail').value.trim() };
+  try{ id ? await update(ref(db,`schools/${id}`), v) : await push(ref(db,'schools'), { ...v, order:maxOrder()+1, active:true, createdAt:Date.now() }); }catch(x){ return denied(x); }
+  $('sdlg').close(); toast(id ? 'School updated' : 'School added');
 };
 
 function swap(id, dir){
-  const all = list(), i = all.findIndex(s=>s.id===id), j = i+dir; if(j<0||j>=all.length) return;
-  const upd = {}; all.forEach((s,k)=>upd[`${s.id}/order`]=k); upd[`${all[i].id}/order`]=j; upd[`${all[j].id}/order`]=i;
-  update(ref(db,'schools'), upd);
+  const all = list(), i = all.findIndex(s => s.id === id), j = i + dir; if(j < 0 || j >= all.length) return;
+  const upd = {}; all.forEach((s,k) => upd[`${s.id}/order`] = k); upd[`${all[i].id}/order`] = j; upd[`${all[j].id}/order`] = i;
+  return update(ref(db,'schools'), upd);
 }
-const maxOrder = () => list().reduce((m,s)=>Math.max(m,s.order??0),-1);
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
-  if(b.closest('.tabs')){ tab=d.t; document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected', x===b)); ['pending','sent','schools','settings','team'].forEach(t=>$('v-'+t).hidden = t!==tab); return; }
-  if(d.go){ document.querySelector(`.tabs [data-t="${d.go}"]`).click(); return; }
+  const b = e.target.closest('button,[data-close]'); if(!b) return; const d = b.dataset;
+  if('close' in d){ b.closest('dialog').close(); return; }
+  if(b.closest('.tabs')){ showTab(d.t); return; }
+  if(d.go){ showTab(d.go); return; }
+  if(d.fs){ fs = d.fs; render(); return; }
+  if(d.detail){ openDetail(d.detail); return; }
+  if('export' in d){ exportXlsx(); return; }
+  if('cal' in d){ openReminders(); return; }
   if(d.copy){ try{ await navigator.clipboard.writeText(message(schools[d.copy])); toast('Message copied'); }catch{ toast('Copy was blocked by the browser'); } return; }
-  try{ await act(b, d); }catch(x){ denied(x); }
+  if(!isAdmin) return;
+  try{
+    if(d.mklink){ $('ldlg').dataset.k = d.mklink; $('linkForm').dataset.k = d.mklink; $('lTitle').textContent = `Add the ${kLabel(d.mklink)} report`; $('lLink').value = cyc[d.mklink]?.link || ''; $('ldlg').showModal(); }
+    else if(d.sentnow){ document.querySelectorAll('dialog[open]').forEach(x => x.close()); cur = now; render(); openSent(d.sentnow); }
+    else if(d.next){ await set(ref(db,`cycles/${K()}/next`), d.next); toast(`${schools[d.next].name} is now next`); }
+    else if(d.sent) openSent(d.sent);
+    else if(d.undo){ if(await confirmBox(`Move ${schools[d.undo].name} back to due for ${qLabel(cur)}?`)){ await remove(ref(db,`reports/${K()}/${d.undo}`)); toast('Moved back to due'); } }
+    else if(d.up) await swap(d.up, -1); else if(d.down) await swap(d.down, 1);
+    else if(d.edit) openSchool(d.edit);
+    else if(d.pause) await update(ref(db,`schools/${d.pause}`), { active: schools[d.pause].active === false });
+    else if(d.del){ if(await confirmBox(`Delete ${schools[d.del].name}? Its past reports stay in the database.`)){ await remove(ref(db,`schools/${d.del}`)); toast('School deleted'); } }
+    else if(d.rmmem){ if(await confirmBox(`Remove ${members[d.rmmem]?.email} from the team?`)){ await remove(ref(db,`members/${d.rmmem}`)); toast('Removed'); } }
+  }catch(x){ denied(x); }
 });
 document.addEventListener('change', async e => {
-  if(e.target.id!=='pickNext') return;
-  try{ await set(ref(db,`cycles/${keyOf(cur)}/next`), e.target.value || null); toast('Next school updated'); }catch(x){ denied(x); render(); }
+  const t = e.target;
+  if(t.id === 'pickNext'){ try{ await set(ref(db,`cycles/${K()}/next`), t.value || null); toast('Next school updated'); }catch(x){ denied(x); render(); } }
+  if(t.dataset?.role){ try{ await update(ref(db,`members/${t.dataset.role}`), { role:t.value }); toast('Role updated'); }catch(x){ denied(x); } }
+  if(t.id === 'fr') render();
 });
-async function act(b, d){
-  if(!isAdmin && !('cancel' in d)) return;
-  if(d.next){ await set(ref(db,`cycles/${keyOf(cur)}/next`), d.next); toast(`${schools[d.next].name} is now next`); }
-  else if(d.rmmem){ if(await confirmBox(`Remove ${members[d.rmmem]?.email} from the team?`)){ await remove(ref(db,`members/${d.rmmem}`)); toast('Removed'); } }
-  else if(d.sent) openSent(d.sent);
-  else if(d.undo){ if(await confirmBox(`Undo "sent" for ${schools[d.undo].name}?`)){ await remove(ref(db,`reports/${keyOf(cur)}/${d.undo}`)); toast('Moved back to pending'); } }
-  else if(d.up) swap(d.up,-1); else if(d.down) swap(d.down,1);
-  else if(d.edit){ editing=d.edit; renderSchools(); }
-  else if('cancel' in d){ editing=null; renderSchools(); }
-  else if(d.save){ await update(ref(db,`schools/${d.save}`), { name:$('eN').value.trim()||schools[d.save].name, principal:$('eP').value.trim(), email:$('eE').value.trim(), phone:$('eT').value.trim(), city:$('eC').value.trim() }); editing=null; toast('School updated'); }
-  else if(d.pause) update(ref(db,`schools/${d.pause}`), { active: schools[d.pause].active===false });
-  else if(d.del){ if(await confirmBox(`Delete ${schools[d.del].name}? Its sent history stays in the database.`)){ await remove(ref(db,`schools/${d.del}`)); toast('School deleted'); } }
-}
+$('fq').oninput = render; $('sq').oninput = renderSchools;
+$('qPrev').onclick = () => { cur = shift(cur,-1); render(); };
+$('qNext').onclick = () => { cur = shift(cur,1); render(); };
+$('qNow').onclick = () => { cur = now; render(); };
+$('addSchool').onclick = () => openSchool(null);
 
-$('addForm').onsubmit = async e => {
-  e.preventDefault();
-  try{ await push(ref(db,'schools'), { name:$('aName').value.trim(), principal:$('aPrin').value.trim(), email:$('aEmail').value.trim(), phone:$('aPhone').value.trim(), city:$('aCity').value.trim(), order:maxOrder()+1, active:true }); }catch(x){ return denied(x); }
-  e.target.reset(); toast('School added');
+$('memForm').onsubmit = async e => {
+  e.preventDefault(); const email = $('mEmail').value.trim().toLowerCase();
+  try{ await set(ref(db,`members/${keyEmail(email)}`), { email, name:norm($('mName').value), role:$('mRole').value, addedBy:user.email, ts:Date.now() }); e.target.reset(); toast(`Added ${email}`); }catch(x){ denied(x); }
 };
-$('bulkBtn').onclick = async () => {
-  const have = new Set(list().map(s=>String(s.name).trim().toLowerCase()));
-  const lines = $('bulk').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  let o = maxOrder(), added = 0, skipped = 0; const upd = {};
-  for(const line of lines){
-    const c = (line.includes('\t') ? line.split('\t') : line.split(',')).map(x=>x.trim());
-    if(!c[0] || /^school/i.test(c[0]) || have.has(c[0].toLowerCase())){ skipped++; continue; }
-    have.add(c[0].toLowerCase());
-    upd[push(ref(db,'schools')).key] = { name:c[0], principal:c[1]||'', email:c[2]||'', phone:c[3]||'', city:c[4]||'', order:++o, active:true };
-    added++;
-  }
-  if(added){ try{ await update(ref(db,'schools'), upd); }catch(x){ return denied(x); } }
-  $('bulk').value = ''; toast(`Imported ${added} school(s)${skipped?`, skipped ${skipped}`:''}`);
-};
-$('q').oninput = renderSchools;
 $('saveSet').onclick = async () => {
   ls.set('prt_me', $('me').value.trim());
-  try{ await update(ref(db), { 'settings/template': $('tpl').value, [`cycles/${keyOf(cur)}/link`]: $('defLink').value.trim() }); }catch(x){ return denied(x); }
-  toast('Settings saved');
+  try{ await update(ref(db), { 'settings/template': $('tpl').value, 'settings/dueDay': Math.min(28, Math.max(1, +$('dueDay').value || 10)), 'settings/remAt': $('remAt').value || '09:30', 'settings/leadDays': $('lead').value === '' ? 14 : +$('lead').value, [`cycles/${K()}/link`]: $('defLink').value.trim() }); toast('Settings saved'); }catch(x){ denied(x); }
 };
 $('notifBtn').onclick = async () => {
   if(!('Notification' in window)) return toast('This browser does not support notifications');
   const p = await Notification.requestPermission();
-  toast(p==='granted' ? 'Reminder on – it shows once a day when you open the tracker' : 'Notifications were blocked');
-  if(p==='granted'){ ls.set('prt_notified',''); render(); }
+  toast(p === 'granted' ? 'Daily pop-up on – shows once a day when you open the tracker' : 'Notifications were blocked');
+  if(p === 'granted'){ ls.set('prt_notified',''); render(); }
+};
+
+/* ---------- Excel export ---------- */
+const XL = () => window.XLSX || (toast('The Excel library is still loading – try again in a moment'), null);
+function sheet(X, aoa, widths){ const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({wch:w})); return ws; }
+function exportXlsx(){
+  const X = XL(); if(!X) return;
+  const all = active(), r = rep(), ks = histKeys(), wb = X.utils.book_new();
+  const st = [['#','School','City','Region','Principal','Email','Phone','Status','Sent on','Sent by','Report link','Notes','Previous report']];
+  all.forEach((s,i) => { const rp = r[s.id], last = lastBefore(s.id, K());
+    st.push([i+1, s.name, s.city||'', norm(s.region), s.principal||'', s.email||'', s.phone||'', rp ? 'Sent' : 'Not sent', rp ? nice(rp.sentOn) : '', rp?.sentBy||'', rp?.link||'', rp?.notes||'', last ? `${kLabel(last.k)} – ${nice(last.sentOn)}` : '']); });
+  st.push([], ['', `Sent: ${all.filter(s => r[s.id]).length} of ${all.length}`, `Exported ${nice(ymd(new Date()))}`]);
+  X.utils.book_append_sheet(wb, sheet(X, st, [4,38,16,16,22,28,16,10,14,16,40,24,30]), qLabel(cur).replace(/[·–]/g,'-').replace(/[^\w -]/g,'').slice(0,31));
+  const hs = [['School','Region',...ks.map(kLabel),'Reports sent']];
+  all.forEach(s => { const ck = createdKey(s); let n = 0;
+    hs.push([s.name, norm(s.region), ...ks.map(k => { const rp = reports[k]?.[s.id]; if(rp){ n++; return `Sent ${nice(rp.sentOn)}`; } if(ck && k < ck) return '–'; return k === keyOf(now) ? 'Due' : 'Not sent'; }), n]); });
+  X.utils.book_append_sheet(wb, sheet(X, hs, [38,16,...ks.map(() => 20),12]), 'History');
+  const lg = [['Quarter','Quarter label','School','Sent on','Sent by','Report link','Notes','Recorded by']];
+  Object.keys(reports).sort().forEach(k => Object.entries(reports[k] || {}).forEach(([id,rp]) => lg.push([k, kLabel(k), schools[id]?.name || '(deleted school)', rp.sentOn||'', rp.sentBy||'', rp.link||'', rp.notes||'', rp.recordedBy||''])));
+  X.utils.book_append_sheet(wb, sheet(X, lg, [12,22,38,12,16,40,24,26]), 'All reports');
+  X.writeFile(wb, `EduBrisk-principal-reports-${K()}.xlsx`);
+  toast('Excel file downloaded');
+}
+$('tplBtn').onclick = () => {
+  const X = XL(); if(!X) return; const wb = X.utils.book_new();
+  X.utils.book_append_sheet(wb, sheet(X, [['School','City','Region','Principal','Email','Phone','Quarter','Sent on','Report link','Sent by','Notes']], [38,16,16,22,28,16,12,12,40,16,24]), 'Schools');
+  X.utils.book_append_sheet(wb, sheet(X, [['How to fill this in'],['Only School is required. One school per row.'],['Region: country or state, e.g. UAE, Saudi Arabia, Kerala, Tamil Nadu.'],['To record a report already sent, fill Quarter and Sent on.'],[`Quarter format: ${K()} (academic year, Q1 = Apr–Jun, Q2 = Jul–Sep, Q3 = Oct–Dec, Q4 = Jan–Mar). Leave it blank to use the quarter shown in the tracker.`],['Sent on: a date, e.g. 2026-12-03.']], [100]), 'How to');
+  X.writeFile(wb, 'EduBrisk-import-template.xlsx');
+};
+
+/* ---------- import ---------- */
+const COLS = [['sentBy',/sent\s*by/i],['sentOn',/sent\s*on|^date/i],['quarterLabel',/quarter\s*label/i],['quarter',/quarter/i],['email',/e-?mail/i],['link',/link|url|report/i],['principal',/principal/i],['phone',/phone|mobile|contact/i],['city',/city|location|place/i],['region',/region|country|state|emirate/i],['notes',/note|remark|comment/i],['name',/school|^name/i]];
+function mapHeader(row){ const m = {}; row.forEach((h,i) => { const c = COLS.find(([k,re]) => re.test(String(h)) && m[k] === undefined); if(c) m[c[0]] = i; }); return m.name !== undefined ? m : null; }
+function toYmd(v){ if(v instanceof Date && !isNaN(v)) return ymd(v); const s = norm(v); if(!s) return ''; if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(s); if(m){ const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
+  const d = new Date(s); return isNaN(d) ? '' : ymd(d); }
+function toQ(v){ const s = norm(v); if(!s) return K(); if(parseKey(s)) return s; const q = /Q\s*([1-4])/i.exec(s), y = /(20\d{2})/.exec(s); return q && y ? keyOf({ay:+y[1], q:+q[1]}) : null; }
+function buildPlan(rows){
+  rows = rows.filter(r => r.some(c => norm(c)));
+  if(!rows.length) return null;
+  let map = mapHeader(rows[0]), data = rows;
+  if(map) data = rows.slice(1); else map = { name:0 };
+  const byName = new Map(list().map(s => [nkey(s.name), s.id]));
+  const out = { add:{}, fill:{}, reps:{}, nAdd:0, nFill:0, nRep:0, nRepSkip:0, nBad:0, preview:[] };
+  let o = maxOrder();
+  for(const r of data){
+    const g = k => map[k] === undefined ? '' : r[map[k]];
+    const name = norm(g('name')); if(!name){ out.nBad++; continue; }
+    const v = { city:norm(g('city')), region:norm(g('region')), principal:norm(g('principal')), email:norm(g('email')), phone:norm(g('phone')) };
+    let id = byName.get(nkey(name)), status;
+    if(!id){ id = push(ref(db,'schools')).key; byName.set(nkey(name), id); out.add[id] = { name, ...v, order:++o, active:true, createdAt:Date.now() }; out.nAdd++; status = 'New school'; }
+    else if(out.add[id]){ status = 'Repeated row'; }
+    else { const s = schools[id] || {}; const f = {}; for(const [k,val] of Object.entries(v)) if(val && !norm(s[k])) f[k] = val;
+      if(Object.keys(f).length){ out.fill[id] = { ...(out.fill[id]||{}), ...f }; out.nFill++; status = 'Already listed – fills blanks'; } else status = 'Already listed'; }
+    const so = toYmd(g('sentOn'));
+    if(so){ const q = toQ(g('quarter'));
+      if(!q){ out.nBad++; status += ' · quarter not understood'; }
+      else if(reports[q]?.[id] || out.reps[`${q}/${id}`]){ out.nRepSkip++; status += ` · ${kLabel(q).split(' · ')[0]} already recorded`; }
+      else { out.reps[`${q}/${id}`] = { sentOn:so, link:norm(g('link')), sentBy:norm(g('sentBy')), notes:norm(g('notes')), recordedBy:user.email, ts:Date.now() }; out.nRep++; status += ` · report ${kLabel(q)}`; } }
+    out.preview.push([name, [v.city, v.region].filter(Boolean).join(', '), status]);
+  }
+  return out;
+}
+function showPlan(p){
+  plan = p; $('iGo').disabled = !p || !(p.nAdd || p.nFill || p.nRep);
+  if(!p){ $('iPrev').innerHTML = '<p class="meta">No rows found.</p>'; return; }
+  $('iPrev').innerHTML = `<div class="sum"><span class="st sent">${p.nAdd} new schools</span><span class="st off">${p.nFill} updated</span><span class="st sent">${p.nRep} sent reports</span>${p.nRepSkip ? `<span class="st pend">${p.nRepSkip} reports already recorded – skipped</span>` : ''}${p.nBad ? `<span class="st pend">${p.nBad} rows skipped</span>` : ''}</div>
+    <div class="preview" style="margin-top:10px"><table><thead><tr><th>School</th><th>Location</th><th>What will happen</th></tr></thead><tbody>${p.preview.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+async function readFile(f){
+  const X = XL(); if(!X || !f) return;
+  try{ const wb = X.read(await f.arrayBuffer(), { cellDates:true }); const name = wb.SheetNames.includes('All reports') && !wb.SheetNames.includes('Schools') ? 'All reports' : wb.SheetNames[0];
+    showPlan(buildPlan(X.utils.sheet_to_json(wb.Sheets[name], { header:1, raw:true, defval:'' }))); }
+  catch(x){ $('iPrev').innerHTML = `<p class="meta">Couldn't read that file: ${esc(x.message)}</p>`; }
+}
+$('openImport').onclick = () => { plan = null; $('iFile').value = ''; $('iPaste').value = ''; $('iPrev').innerHTML = ''; $('iGo').disabled = true; $('idlg').showModal(); };
+$('iFile').onchange = e => readFile(e.target.files[0]);
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
+$('iParse').onclick = () => { const lines = $('iPaste').value.split(/\r?\n/); showPlan(buildPlan(lines.map(l => l.includes('\t') ? l.split('\t') : [l]))); };
+$('iGo').onclick = async () => {
+  if(!plan) return; const upd = {};
+  for(const [id,v] of Object.entries(plan.add)) upd[`schools/${id}`] = v;
+  for(const [id,f] of Object.entries(plan.fill)) for(const [k,v] of Object.entries(f)) upd[`schools/${id}/${k}`] = v;
+  for(const [p,v] of Object.entries(plan.reps)) upd[`reports/${p}`] = v;
+  try{ await update(ref(db), upd); }catch(x){ return denied(x); }
+  $('idlg').close(); toast(`Imported: ${plan.nAdd} new, ${plan.nFill} updated, ${plan.nRep} reports`); plan = null;
 };
 }
 </script>
