@@ -120,7 +120,7 @@ td.n{color:var(--mute);width:3em;text-align:right;font-variant-numeric:tabular-n
 tr.hl td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 td.act{text-align:right;white-space:nowrap}
 .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
-.st.sent{background:var(--sentbg);color:var(--sent)}.st.late{background:var(--pendbg);color:var(--acc-ink)}.st.today{background:var(--acc);color:#fff}.st.planned{background:var(--soft);color:var(--ink)}.st.none{background:var(--warnbg);color:light-dark(#7a5a00,#f0cf7a)}.st.off{background:var(--soft);color:var(--mute)}
+.st.sent{background:var(--sentbg);color:var(--sent)}.st.skip{background:var(--soft);color:var(--mute);border:1px dashed var(--line)}.c-skip{color:var(--mute);border:1px dashed var(--line)}.st.late{background:var(--pendbg);color:var(--acc-ink)}.st.today{background:var(--acc);color:#fff}.st.planned{background:var(--soft);color:var(--ink)}.st.none{background:var(--warnbg);color:light-dark(#7a5a00,#f0cf7a)}.st.off{background:var(--soft);color:var(--mute)}
 .dinp{width:auto;min-height:36px;padding:3px 8px;font-size:14px}
 .rinp{min-height:36px;padding:3px 9px;font-size:14px;min-width:150px}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
@@ -440,6 +440,7 @@ const cfg = () => ({ remAt: settings.remAt || '09:30' });
 function stOf(s, rid = RID()){
   const r = rep(rid)[s.id], p = pl(rid)[s.id];
   if(r) return { k:'sent', r, p };
+  if(p?.skip) return { k:'skip', p };
   if(!p?.date) return { k:'none', p };
   const t = today(); return { k: p.date < t ? 'late' : p.date === t ? 'today' : 'planned', p };
 }
@@ -448,7 +449,7 @@ function lastBefore(sid, rid = RID()){
   const prev = roundList().filter(r => r.id !== rid && String(r.start) <= st && reports[r.id]?.[sid]); const r = prev.pop();
   return r ? { rid:r.id, ...reports[r.id][sid] } : null;
 }
-const ST_LABEL = { sent:'Sent', late:'Past date', today:'Today', planned:'Planned', none:'No date' };
+const ST_LABEL = { sent:'Sent', late:'Past date', today:'Today', planned:'Planned', none:'No date', skip:'Not required' };
 
 /* ---------- auth & roles ---------- */
 const GBTN = `<button class="gbtn" id="signIn" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>`;
@@ -535,13 +536,13 @@ function render(){
 function renderHero(){
   const r = R(), rid = RID();
   if(!r){ $('slip').innerHTML = `<div class="eyebrow">${esc(dayL(today()))}</div><div class="big">No report in progress</div><p class="info">${isAdmin ? 'Start a report: choose the three months it covers, then plan which schools get it on which day.' : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start a report</button></div>`; return; }
-  const all = active(), st = all.map(s => ({ s, ...stOf(s, rid) }));
+  const all = active(), st = all.map(s => ({ s, ...stOf(s, rid) })), inR = st.filter(x => x.k !== 'skip');
   const td = st.filter(x => x.k === 'today'), late = st.filter(x => x.k === 'late'), sent = st.filter(x => x.k === 'sent');
   const nxt = st.filter(x => x.k === 'planned').sort((a,b) => a.p.date.localeCompare(b.p.date));
   const past = rid !== activeId() ? '<span class="tag" style="background:#ffffff26">Not the current report</span>' : '';
   let body;
   if(!all.length) body = `<div class="big">No schools on the list yet</div><div class="row"><button class="pri adm" data-go="schools">Add schools</button></div>`;
-  else if(sent.length === all.length) body = `<div class="big">All ${all.length} schools have their ${esc(periodOf(r))} report</div><p class="info">${isAdmin ? `When the next three months are over, start the next report (${esc(periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) }))}).` : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start the next report</button></div>`;
+  else if(sent.length && sent.length === inR.length) body = `<div class="big">All ${inR.length} schools have their ${esc(periodOf(r))} report</div><p class="info">${isAdmin ? `When the next three months are over, start the next report (${esc(periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) }))}).` : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start the next report</button></div>`;
   else if(td.length) body = `<div class="big">Send today</div>` + td.map(x => `<div class="todo"><div><div class="tname">${esc(x.s.name)}</div><div class="info">${[place(x.s), x.s.principal || 'Principal not added', x.s.email].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('')}</div>${x.p.remark ? `<div class="rmk">${esc(x.p.remark)}</div>` : ''}</div><div class="row">${actBtns(x.s, x.k)}</div></div>`).join('');
   else if(nxt.length) body = `<div class="big">Nothing planned for today</div><p class="info"><span>Next: <b style="color:#fff">${esc(nxt[0].s.name)}</b> on ${esc(dayL(nxt[0].p.date))}</span></p>`;
   else body = `<div class="big">No dates planned yet</div><p class="info">${isAdmin ? 'Plan the dates to give each school a day – two a day, Monday to Saturday.' : 'Arwa or Alvin will plan the dates.'}</p><div class="row"><button class="pri adm" data-plan>Plan the dates</button></div>`;
@@ -558,11 +559,11 @@ function sentToday(rid){
 function renderStats(){
   const r = R(), rid = RID();
   if(!r){ $('stats').innerHTML = `<div class="head"><h3>Reports to principals</h3><p class="meta" style="margin:0">Every three months each school gets a report on the period just finished. ${isAdmin ? 'Start one to begin.' : ''}</p></div>`; return; }
-  const all = active(), st = all.map(s => stOf(s, rid)), n = k => st.filter(x => x.k === k).length;
+  const st0 = active().map(s => stOf(s, rid)), st = st0.filter(x => x.k !== 'skip'), all = st, n = k => st.filter(x => x.k === k).length, nSkip = st0.length - st.length;
   const sent = n('sent'), pct = all.length ? Math.round(sent / all.length * 100) : 0;
   const dates = st.filter(x => x.k !== 'sent' && x.p?.date).map(x => x.p.date).sort();
   $('stats').innerHTML = `
-    <div class="head"><h3>${esc(r.name)}</h3><div class="meta">Covers ${esc(periodOf(r))} · sending from ${esc(nice(r.start))}${isAdmin ? ` · <button class="link" style="font-size:13px" data-editround="${esc(rid)}">Edit</button>` : ''}</div></div>
+    <div class="head"><h3>${esc(r.name)}</h3><div class="meta">Covers ${esc(periodOf(r))} · sending from ${esc(nice(r.start))}${nSkip ? ` · ${nSkip} not required` : ''}${isAdmin ? ` · <button class="link" style="font-size:13px" data-editround="${esc(rid)}">Edit</button>` : ''}</div></div>
     <div class="ring"><svg viewBox="0 0 124 124"><circle class="t" cx="62" cy="62" r="50"/><circle class="p" cx="62" cy="62" r="50" stroke-dasharray="314.2" stroke-dashoffset="${314.2 * (1 - pct/100)}"/></svg><div class="v"><span>${pct}%<small>${sent} of ${all.length} sent</small></span></div></div>
     <div class="kpis"><div class="kpi"><b>${all.length - sent}</b><span>still to send</span></div><div class="kpi"><b>${n('late')}</b><span>past planned date</span></div>
       <div class="kpi"><b>${dates.length ? esc(short(dates[dates.length-1])) : '–'}</b><span>planned finish</span></div><div class="kpi"><b>${n('none')}</b><span>without a date</span></div></div>
@@ -600,17 +601,17 @@ function renderRoster(){
   if(!rid){ $('rTable').innerHTML = '<p class="empty">No report in progress.</p>'; $('fs').innerHTML = ''; return; }
   const regions = [...new Set(all.map(regionOf))].sort(), frv0 = $('fr').value;
   $('fr').innerHTML = `<option value="">All regions</option>` + regions.map(x => `<option${x === frv0 ? ' selected' : ''}>${esc(x)}</option>`).join('');
-  const st = new Map(all.map(s => [s.id, stOf(s, rid)])), c = k => all.filter(s => k === 'due' ? st.get(s.id).k !== 'sent' : st.get(s.id).k === k).length;
-  $('fs').innerHTML = [['all','All',all.length],['due','To send',c('due')],['late','Past date',c('late')],['none','No date',c('none')],['sent','Sent',c('sent')]].filter(([k,,n]) => k === 'all' || k === 'due' || k === 'sent' || n).map(([k,l,n]) => `<button type="button" data-fs="${k}" aria-pressed="${fs === k}">${l} ${n}</button>`).join('');
+  const st = new Map(all.map(s => [s.id, stOf(s, rid)])), c = k => all.filter(s => k === 'due' ? !['sent','skip'].includes(st.get(s.id).k) : st.get(s.id).k === k).length;
+  $('fs').innerHTML = [['all','All',all.length],['due','To send',c('due')],['late','Past date',c('late')],['none','No date',c('none')],['sent','Sent',c('sent')],['skip','Not required',c('skip')]].filter(([k,,n]) => k === 'all' || k === 'due' || k === 'sent' || n).map(([k,l,n]) => `<button type="button" data-fs="${k}" aria-pressed="${fs === k}">${l} ${n}</button>`).join('');
   const q = $('fq').value.trim().toLowerCase(), frv = $('fr').value;
-  const rows = all.filter(s => { const k = st.get(s.id).k; return (!frv || regionOf(s) === frv) && (fs === 'all' || (fs === 'due' ? k !== 'sent' : k === fs)) && (!q || [s.name, s.principal, s.city, s.region, s.email].join(' ').toLowerCase().includes(q)); });
+  const rows = all.filter(s => { const k = st.get(s.id).k; return (!frv || regionOf(s) === frv) && (fs === 'all' || (fs === 'due' ? !['sent','skip'].includes(k) : k === fs)) && (!q || [s.name, s.principal, s.city, s.region, s.email].join(' ').toLowerCase().includes(q)); });
   $('rTable').innerHTML = !rows.length ? `<p class="empty">${all.length ? 'No schools match.' : 'No schools yet.'}</p>` :
   `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Planned</th><th>Status</th><th>Remarks</th><th>Previous report</th><th></th></tr></thead><tbody>${rows.map(s => {
     const x = st.get(s.id), p = x.p || {}, last = lastBefore(s.id, rid);
-    const date = x.k === 'sent' ? (p.date ? `<span class="meta">${esc(dayL(p.date))}</span>` : '<span class="meta">–</span>') : isAdmin ? `<input type="date" class="dinp" data-pdate="${esc(s.id)}" value="${esc(p.date || '')}" aria-label="Planned date">` : (p.date ? esc(dayL(p.date)) : '<span class="meta">–</span>');
+    const date = x.k === 'skip' ? '<span class="meta">–</span>' : x.k === 'sent' ? (p.date ? `<span class="meta">${esc(dayL(p.date))}</span>` : '<span class="meta">–</span>') : isAdmin ? `<input type="date" class="dinp" data-pdate="${esc(s.id)}" value="${esc(p.date || '')}" aria-label="Planned date">` : (p.date ? esc(dayL(p.date)) : '<span class="meta">–</span>');
     const remark = isAdmin ? `<input class="rinp" data-remark="${esc(s.id)}" value="${esc(p.remark || '')}" placeholder="Add remark" aria-label="Remarks">` : esc(p.remark || '');
     const stt = x.k === 'sent' ? `<span class="st sent"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Sent ${esc(short(x.r.sentOn))}</span>` : `<span class="st ${x.k}">${ST_LABEL[x.k]}</span>`;
-    const act = x.k === 'sent' ? `${x.r.link ? `<a class="btn sm" href="${esc(x.r.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>` : actBtns(s, x.k);
+    const act = x.k === 'sent' ? `${x.r.link ? `<a class="btn sm" href="${esc(x.r.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>` : x.k === 'skip' ? `<button class="sm adm" data-unskip="${esc(s.id)}">Needed after all</button>` : `${actBtns(s, x.k)} <button class="sm adm" data-skip="${esc(s.id)}" title="No report for this school this time">Not required</button>`;
     return `<tr class="${x.k === 'today' ? 'hl' : ''}"><td class="n">${all.indexOf(s)+1}</td><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(place(s))}${gtag(s)}</div></td><td>${date}</td><td>${stt}</td><td>${remark}</td>
       <td>${last ? `${last.link ? `<a href="${esc(last.link)}" target="_blank" rel="noopener">${esc(periodOf(rounds[last.rid]))}</a>` : esc(periodOf(rounds[last.rid]))}<div class="meta">sent ${esc(nice(last.sentOn))}</div>` : '<span class="meta">None yet</span>'}</td><td class="act">${act}</td></tr>`; }).join('')}</tbody></table>`;
 }
@@ -622,10 +623,11 @@ function renderHistory(){
     let n = 0; const ca = s.createdAt ? ymd(new Date(s.createdAt)) : null;
     const cells = rl.map((r,i) => { const rp = reports[r.id]?.[s.id], nextStart = rl[i+1]?.start;
       if(rp){ n++; return `<td>${rp.link ? `<a class="cell c-sent" href="${esc(rp.link)}" target="_blank" rel="noopener">${esc(short(rp.sentOn))}</a>` : `<span class="cell c-sent">${esc(short(rp.sentOn))}</span>`}</td>`; }
+      if(plans[r.id]?.[s.id]?.skip) return '<td><span class="cell c-skip">Not required</span></td>';
       if(r.id === aid){ const x = stOf(s, r.id); return x.p?.date ? `<td><span class="cell ${x.k === 'late' ? 'c-late' : 'c-plan'}">${esc(short(x.p.date))}</span></td>` : '<td><span class="cell c-miss">No date</span></td>'; }
       if(ca && nextStart && ca >= nextStart) return '<td><span class="cell c-na">–</span></td>';
       return '<td><span class="cell c-miss">Not sent</span></td>'; }).join('');
-    return `<tr><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(regionOf(s))}</div></td>${cells}<td><b>${n}</b>/${rl.length}</td></tr>`; }).join('')}</tbody></table>`;
+    return `<tr><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(regionOf(s))}</div></td>${cells}<td><b>${n}</b>/${rl.filter(r => !plans[r.id]?.[s.id]?.skip).length}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function renderSchools(){
@@ -664,7 +666,7 @@ function openDetail(id){
   const s = schools[id]; if(!s) return; const aid = activeId();
   const items = roundList().reverse().map(r => { const rp = reports[r.id]?.[id], p = plans[r.id]?.[id] || {};
     const what = rp ? `<span class="st sent">Sent ${esc(nice(rp.sentOn))}</span> ${rp.link ? `<a href="${esc(rp.link)}" target="_blank" rel="noopener">Open report</a>` : ''}`
-      : r.id === aid ? (p.date ? `<span class="st ${stOf(s, r.id).k}">Planned ${esc(dayL(p.date))}</span>` : '<span class="st none">No date yet</span>') : '<span class="st off">Not sent</span>';
+      : p.skip ? '<span class="st skip">Not required</span>' : r.id === aid ? (p.date ? `<span class="st ${stOf(s, r.id).k}">Planned ${esc(dayL(p.date))}</span>` : '<span class="st none">No date yet</span>') : '<span class="st off">Not sent</span>';
     return `<li><div><b>${esc(periodOf(r))}</b><div class="meta">report</div></div><div>${what}<div class="meta">${esc([rp?.sentBy && 'by ' + rp.sentBy, p.remark || rp?.notes].filter(Boolean).join(' · '))}</div></div></li>`; }).join('');
   $('hBody').innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div><h2>${esc(s.name)}</h2><p class="meta" style="margin:6px 0 0">${esc(place(s))}</p></div><button type="button" data-close class="sm">Close</button></div>
     <p style="margin:0">${esc(s.principal || 'Principal not added')}${s.email ? ` · ${esc(s.email)}` : ''}${s.phone ? ` · ${esc(s.phone)}` : ''}</p>
@@ -684,7 +686,7 @@ function reminders(){
   if(late.length) out.push({ lvl:'alert', act:'plan', title:`${plural(late.length,'school')} past the planned date`, body: names(late) });
   if(none.length) out.push({ lvl:'warn', act:'plan', title: none.length === all.length ? `Plan the sending dates for ${r.name}` : `${plural(none.length,'school')} without a date`, body: none.length === all.length ? `${all.length} schools, two a day, Monday to Saturday.` : names(none) });
   if(td.length) out.push({ lvl:'info', today:true, title:`Send today: ${td.map(x => x.s.name).join(', ')}`, body: r.name });
-  if(all.length && st.every(x => x.k === 'sent')) out.push({ lvl:'info', act:'newround', title:`All schools have their ${periodOf(r)} report`, body:`Start the next report (${periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) })}) when that period is over.` });
+  if(st.some(x => x.k === 'sent') && st.every(x => x.k === 'sent' || x.k === 'skip')) out.push({ lvl:'info', act:'newround', title:`All schools have their ${periodOf(r)} report`, body:`Start the next report (${periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) })}) when that period is over.` });
   if(isAdmin && settings.gcalId){ const n = calPending().length; if(n && !gTok()) out.push({ lvl:'info', act:'gconnect', title:`${plural(n,'Google Calendar update')} waiting`, body:'Connect Google Calendar to send them.' }); }
   return out;
 }
@@ -716,7 +718,7 @@ function parseSkips(txt){
 }
 function buildDates(){
   const rid = RID(), startD = $('plStart').value, per = Math.max(1, +$('plPer').value || 2), keep = $('plKeep').checked, skip = parseSkips($('plSkip').value);
-  const pend = active().filter(s => !rep(rid)[s.id]), seen = new Set(), todo = [], used = {}, out = {};
+  const pend = active().filter(s => !rep(rid)[s.id] && !pl(rid)[s.id]?.skip), seen = new Set(), todo = [], used = {}, out = {};
   for(const s of pend){ if(seen.has(s.id)) continue; const g = norm(s.group).toLowerCase();
     const grp = g ? pend.filter(x => norm(x.group).toLowerCase() === g) : [s]; grp.forEach(x => { if(!seen.has(x.id)){ seen.add(x.id); todo.push(x); } }); }
   if(keep) todo.forEach(s => { const p = pl(rid)[s.id]; if(p?.pinned && p.date >= startD){ out[s.id] = { date:p.date, pinned:true }; used[p.date] = (used[p.date] || 0) + 1; } });
@@ -944,6 +946,8 @@ document.addEventListener('click', async e => {
     else if(d.activate){ await set(ref(db,'settings/activeRound'), d.activate); viewR = null; toast(`${rounds[d.activate].name} is now the current report`); }
     else if('plan' in d){ closeAll(); openPlan(); }
     else if(d.sent) openSent(d.sent);
+    else if(d.skip){ if(await confirmBox(`No ${periodOf(R())} report for ${schools[d.skip].name}? It won't be planned or counted, and its calendar event is removed. You can undo this.`)){ await update(ref(db,`plans/${RID()}/${d.skip}`), { skip:true, date:null, pinned:null }); toast(`${schools[d.skip].name}: not required this time`); } }
+    else if(d.unskip){ await update(ref(db,`plans/${RID()}/${d.unskip}`), { skip:null }); toast(`${schools[d.unskip].name} is back on the list – give it a date`); }
     else if(d.undo){ if(await confirmBox(`Mark ${schools[d.undo].name} as not sent for ${R().name}?`)){ await remove(ref(db,`reports/${RID()}/${d.undo}`)); toast('Moved back to "to send"'); } }
     else if(d.up) await swap(d.up, -1); else if(d.down) await swap(d.down, 1);
     else if(d.edit) openSchool(d.edit);
@@ -1000,12 +1004,12 @@ function exportXlsx(){
   if(rid){
     const rs = [['Priority','School','City','Region','Group','Principal','Email','Phone','Planned date','Status','Sent on','Sent by','Report link','Remarks','Previous report']];
     all.forEach((s,i) => { const x = stOf(s, rid), last = lastBefore(s.id, rid);
-      rs.push([i+1, s.name, s.city||'', norm(s.region), norm(s.group), s.principal||'', s.email||'', s.phone||'', x.p?.date ? nice(x.p.date) : '', x.k === 'sent' ? 'Sent' : x.k === 'none' ? 'Not sent – no date' : x.k === 'late' ? 'Not sent – past planned date' : 'Not sent', x.r ? nice(x.r.sentOn) : '', x.r?.sentBy || '', x.r?.link || '', x.p?.remark || x.r?.notes || '', last ? `${rounds[last.rid]?.name || ''} – ${nice(last.sentOn)}` : '']); });
+      rs.push([i+1, s.name, s.city||'', norm(s.region), norm(s.group), s.principal||'', s.email||'', s.phone||'', x.p?.date ? nice(x.p.date) : '', x.k === 'sent' ? 'Sent' : x.k === 'skip' ? 'Not required' : x.k === 'none' ? 'Not sent – no date' : x.k === 'late' ? 'Not sent – past planned date' : 'Not sent', x.r ? nice(x.r.sentOn) : '', x.r?.sentBy || '', x.r?.link || '', x.p?.remark || x.r?.notes || '', last ? `${rounds[last.rid]?.name || ''} – ${nice(last.sentOn)}` : '']); });
     rs.push([], ['', `${R().name} (covers ${periodOf(R())}): ${all.filter(s => rep(rid)[s.id]).length} of ${all.length} sent`, `Exported ${nice(today())}`]);
     X.utils.book_append_sheet(wb, sheet(X, rs, [8,38,16,16,14,22,28,16,14,26,14,16,40,30,30]), sheetName(R().name));
   }
   const hs = [['School','Region',...rl.map(r => r.name),'Reports sent']];
-  all.forEach(s => { let n = 0; hs.push([s.name, norm(s.region), ...rl.map(r => { const rp = reports[r.id]?.[s.id]; if(rp){ n++; return `Sent ${nice(rp.sentOn)}`; } const p = plans[r.id]?.[s.id]; return r.id === activeId() && p?.date ? `Planned ${nice(p.date)}` : 'Not sent'; }), n]); });
+  all.forEach(s => { let n = 0; hs.push([s.name, norm(s.region), ...rl.map(r => { const rp = reports[r.id]?.[s.id]; if(rp){ n++; return `Sent ${nice(rp.sentOn)}`; } if(plans[r.id]?.[s.id]?.skip) return 'Not required'; const p = plans[r.id]?.[s.id]; return r.id === activeId() && p?.date ? `Planned ${nice(p.date)}` : 'Not sent'; }), n]); });
   X.utils.book_append_sheet(wb, sheet(X, hs, [38,16,...rl.map(() => 20),12]), 'History');
   const lg = [['Round','School','Sent on','Sent by','Report link','Remarks','Recorded by']];
   rl.forEach(r => Object.entries(reports[r.id] || {}).forEach(([id,rp]) => lg.push([r.name, schools[id]?.name || '(deleted school)', rp.sentOn || '', rp.sentBy || '', rp.link || '', plans[r.id]?.[id]?.remark || rp.notes || '', rp.recordedBy || ''])));
