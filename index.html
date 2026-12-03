@@ -463,7 +463,7 @@ $('gate').addEventListener('click', async e => {
     catch{ gate('An admin has already been set up. Ask Arwa or Alvin to add your email.', '<button id="signOut2" type="button">Sign out</button>'); }
   }
 });
-$('signOut').onclick = () => { ss.del('prt_gtok'); signOut(auth); };
+$('signOut').onclick = () => { try{ localStorage.removeItem('prt_gtok'); }catch{} signOut(auth); };
 
 onAuthStateChanged(auth, async u => {
   user = u;
@@ -687,7 +687,7 @@ function reminders(){
   if(none.length) out.push({ lvl:'warn', act:'plan', title: none.length === all.length ? `Plan the sending dates for ${r.name}` : `${plural(none.length,'school')} without a date`, body: none.length === all.length ? `${all.length} schools, two a day, Monday to Saturday.` : names(none) });
   if(td.length) out.push({ lvl:'info', today:true, title:`Send today: ${td.map(x => x.s.name).join(', ')}`, body: r.name });
   if(st.some(x => x.k === 'sent') && st.every(x => x.k === 'sent' || x.k === 'skip')) out.push({ lvl:'info', act:'newround', title:`All schools have their ${periodOf(r)} report`, body:`Start the next report (${periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) })}) when that period is over.` });
-  if(isAdmin && settings.gcalId){ const n = calPending().length; if(n && !gTok()) out.push({ lvl:'info', act:'gconnect', title:`${plural(n,'Google Calendar update')} waiting`, body:'Connect Google Calendar to send them.' }); }
+  if(isAdmin && settings.gcalId){ const n = calPending().length; if(n && !gTok()) out.push({ lvl:'info', act:'gconnect', title:`${plural(n,'Google Calendar update')} waiting`, body:'Google needs a quick reconnect (about once an hour). Click Connect – nothing is lost.' }); }
   return out;
 }
 function noticeHTML(x){
@@ -750,21 +750,24 @@ $('planForm').onsubmit = async e => {
 
 /* ---------- Google Calendar ---------- */
 const GSCOPE = 'https://www.googleapis.com/auth/calendar';
-const gTok = () => { try{ const t = JSON.parse(ss.get('prt_gtok') || 'null'); return t && t.exp > Date.now() ? t.v : null; }catch{ return null; } };
+const gTokRaw = () => { try{ const t = JSON.parse(ls.get('prt_gtok') || 'null'); return t && t.u === user?.email && t.exp > Date.now() ? t : null; }catch{ return null; } };
+const gTok = () => gTokRaw()?.v || null;
+const gUntil = () => { const t = gTokRaw(); return t ? new Date(t.exp).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}) : ''; };
 let syncing = false, syncT = null, gLog = '';
 async function gConnect(){
   const p = new GoogleAuthProvider(); p.addScope(GSCOPE); p.setCustomParameters({ login_hint: user.email });
   try{
     const res = await reauthenticateWithPopup(auth.currentUser, p), c = GoogleAuthProvider.credentialFromResult(res);
     if(!c?.accessToken) throw new Error('Google did not give calendar access');
-    ss.set('prt_gtok', JSON.stringify({ v:c.accessToken, exp:Date.now() + 55*60000 }));
+    ls.set('prt_gtok', JSON.stringify({ v:c.accessToken, u:user.email, exp:Date.now() + 55*60000 }));
+    setTimeout(render, 55*60000 + 1000);
     toast('Google Calendar connected'); render(); queueSync();
   }catch(x){ toast(x.code === 'auth/user-mismatch' ? `Choose the same account you signed in with (${user.email})` : `Couldn't connect: ${x.message}`); }
 }
 async function gfetch(path, opt = {}){
   const t = gTok(); if(!t){ const e = new Error('Connect Google Calendar first'); e.status = 401; throw e; }
   const r = await fetch('https://www.googleapis.com/calendar/v3' + path, { method: opt.method || 'GET', headers: { Authorization:'Bearer ' + t, 'Content-Type':'application/json' }, body: opt.body ? JSON.stringify(opt.body) : undefined });
-  if(r.status === 401){ ss.del('prt_gtok'); const e = new Error('Google connection expired – connect again'); e.status = 401; throw e; }
+  if(r.status === 401){ try{ localStorage.removeItem('prt_gtok'); }catch{} const e = new Error('Google connection expired – connect again'); e.status = 401; throw e; }
   if(r.status === 204) return null;
   const j = await r.json().catch(() => ({}));
   if(!r.ok){ const e = new Error(j.error?.message || r.statusText); e.status = r.status; throw e; }
@@ -772,7 +775,6 @@ async function gfetch(path, opt = {}){
 }
 const trackerUrl = () => location.origin + location.pathname;
 function evSig(rid, s, p){ const r = rounds[rid], rp = reports[rid]?.[s.id]; return [p.date, rp?.sentOn, rp?.link, rp?.sentBy, s.name, s.principal, s.email, p.remark, r.name, cfg().remAt].map(v => v || '').join('|'); }
-const evKind = (rid, sid) => reports[rid]?.[sid] ? 's' : 'p';
 function evBody(rid, s, p){
   const r = rounds[rid], rp = reports[rid]?.[s.id];
   const description = [`${r.name} (covers ${periodOf(r)})`, s.principal && `Principal: ${s.principal}`, s.email && `Email: ${s.email}`, s.phone && `Phone: ${s.phone}`, p.remark && `Remarks: ${p.remark}`, rp?.link && `Report: ${rp.link}`, rp && `Sent ${nice(rp.sentOn)}${rp.sentBy ? ' by ' + rp.sentBy : ''}`, `Tracker: ${trackerUrl()}`].filter(Boolean).join('\n');
@@ -791,28 +793,46 @@ function calPending(){
   for(const [sid, p] of Object.entries(pl(rid))) if(!act.has(sid) && p.gId) out.push({ sid, del:true, p });
   return out;
 }
-async function syncNow(){
-  if(syncing) return; const todo = calPending(); if(!todo.length){ toast('Google Calendar is up to date'); return; }
-  if(!gTok()){ toast('Connect Google Calendar first'); return; }
+let syncAgain = false;
+const b32 = str => { const A = '0123456789abcdefghijklmnopqrstuv'; let bits = 0, val = 0, out = ''; for(const by of new TextEncoder().encode(str)){ val = ((val << 8) | by) & 0xffff; bits += 8; while(bits >= 5){ out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } } if(bits > 0) out += A[(val << (5 - bits)) & 31]; return out; };
+const evId = (rid, sid) => 'eb' + b32(rid + '.' + sid);
+async function syncNow(manual){
+  if(syncing){ syncAgain = true; return; }
+  if(!calPending().length){ if(manual) toast('Google Calendar is up to date'); return; }
+  if(!gTok()){ if(manual) toast('Connect Google Calendar first'); return; }
   syncing = true; renderG();
-  const rid = activeId(), cal = settings.gcalId, enc = encodeURIComponent, upd = {}; let ok = 0, fail = 0, last = '';
-  for(const t of todo){ const base = `plans/${rid}/${t.sid}`;
-    try{
-      if(t.del){ if(t.p.gCal) await gfetch(`/calendars/${enc(t.p.gCal)}/events/${enc(t.p.gId)}`, { method:'DELETE' }).catch(e => { if(![404,410].includes(e.status)) throw e; });
-        upd[`${base}/gId`] = null; upd[`${base}/gSig`] = null; upd[`${base}/gCal`] = null; upd[`${base}/gKind`] = null; }
-      else { const body = evBody(rid, schools[t.sid], t.p), kind = evKind(rid, t.sid); let ev = null;
-        if(t.p.gId && t.p.gCal === cal && t.p.gKind === kind){ try{ ev = await gfetch(`/calendars/${enc(cal)}/events/${enc(t.p.gId)}`, { method:'PATCH', body }); }catch(e){ if(![404,410].includes(e.status)) throw e; } }
-        else if(t.p.gId && t.p.gCal){ await gfetch(`/calendars/${enc(t.p.gCal)}/events/${enc(t.p.gId)}`, { method:'DELETE' }).catch(e => { if(![404,410].includes(e.status)) throw e; }); }
-        if(!ev) ev = await gfetch(`/calendars/${enc(cal)}/events`, { method:'POST', body });
-        upd[`${base}/gId`] = ev.id; upd[`${base}/gSig`] = t.sig; upd[`${base}/gCal`] = cal; upd[`${base}/gKind`] = kind; }
-      ok++;
-    }catch(e){ fail++; last = e.message; if(e.status === 401 || e.status === 403) break; }
+  const enc = encodeURIComponent, gone = e => { if(![404,410].includes(e.status)) throw e; };
+  let ok = 0, fail = 0, last = '', stop = false;
+  for(let pass = 0; pass < 3 && !stop; pass++){
+    const todo = calPending(); if(!todo.length) break;
+    for(const t of todo){
+      const rid = activeId(), cal = settings.gcalId, p = pl(rid)[t.sid] || {}, base = `plans/${rid}/${t.sid}`, id = evId(rid, t.sid);
+      try{
+        if(t.del){
+          if(p.gCal) await gfetch(`/calendars/${enc(p.gCal)}/events/${enc(p.gId || id)}`, { method:'DELETE' }).catch(gone);
+          await update(ref(db), { [`${base}/gId`]:null, [`${base}/gSig`]:null, [`${base}/gCal`]:null });
+        } else {
+          const sc = { id:t.sid, ...schools[t.sid] }, body = evBody(rid, sc, p), sig = evSig(rid, sc, p);
+          const mine = p.gId && p.gId.startsWith(id) && p.gCal === cal; let useId = mine ? p.gId : id;
+          if(p.gId && p.gCal && !mine) await gfetch(`/calendars/${enc(p.gCal)}/events/${enc(p.gId)}`, { method:'DELETE' }).catch(() => {});
+          try{ await gfetch(`/calendars/${enc(cal)}/events/${useId}`, { method:'PUT', body }); }
+          catch(e){ if(e.status !== 404) throw e;
+            try{ await gfetch(`/calendars/${enc(cal)}/events`, { method:'POST', body:{ id:useId, ...body } }); }
+            catch(e2){ if(e2.status !== 409) throw e2; useId = id + 'v' + Date.now().toString(32); await gfetch(`/calendars/${enc(cal)}/events`, { method:'POST', body:{ id:useId, ...body } }); } }
+          await update(ref(db), { [`${base}/gId`]:useId, [`${base}/gSig`]:sig, [`${base}/gCal`]:cal });
+        }
+        ok++;
+      }catch(e){ fail++; last = e.message; if([401,403].includes(e.status)){ stop = true; break; } }
+    }
+    if(fail) break;
   }
-  if(Object.keys(upd).length) await update(ref(db), upd).catch(denied);
-  syncing = false; gLog = fail ? `${ok} updated, ${fail} not updated: ${last}` : `Synced ${plural(ok,'event')} at ${new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
-  toast(fail ? `Google Calendar: ${gLog}` : 'Google Calendar updated'); render();
+  syncing = false;
+  gLog = fail ? `${ok} updated, ${fail} not updated – Google said: ${last}` : `Synced ${plural(ok,'event')} at ${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}`;
+  if(ok || fail) toast(fail ? `Google Calendar: ${gLog}` : 'Google Calendar updated');
+  render();
+  if(syncAgain){ syncAgain = false; queueSync(); }
 }
-function queueSync(){ if(!isAdmin || !gTok() || !settings.gcalId) return; clearTimeout(syncT); syncT = setTimeout(() => { if(calPending().length) syncNow(); }, 1500); }
+function queueSync(){ if(!isAdmin || !gTok() || !settings.gcalId) return; clearTimeout(syncT); syncT = setTimeout(() => { if(calPending().length) syncNow(false); }, 1500); }
 async function gCreateCal(){
   try{ const c = await gfetch('/calendars', { method:'POST', body:{ summary:'EduBrisk Principal Reports', timeZone:'Asia/Kolkata', description:'Reports sent and planned for school principals – kept up to date by the EduBrisk tracker.' } });
     await update(ref(db), { 'settings/gcalId':c.id, 'settings/gcalName':c.summary }); toast('Team calendar created – now share it with the team'); queueSync(); }
@@ -830,7 +850,7 @@ function renderG(){
   const tok = gTok(), cal = settings.gcalId, n = calPending().length;
   $('gPanel').innerHTML = `
     <div class="g2" style="align-items:start">
-      <div class="callout"><b>1. Connect</b><br>${tok ? '<span class="ok">✓ Connected</span> for this session' : 'Gives this page permission to manage the team calendar with your EduBrisk Google account.'}<div class="row" style="margin-top:10px">${tok ? '' : '<button class="pri sm" data-gconnect>Connect Google Calendar</button>'}</div></div>
+      <div class="callout"><b>1. Connect</b><br>${tok ? `<span class="ok">✓ Connected</span> until ${esc(gUntil())}. After that, one click on Connect (no new permissions needed).` : 'Gives this page permission to manage the team calendar with your EduBrisk Google account.'}<div class="row" style="margin-top:10px">${tok ? '' : '<button class="pri sm" data-gconnect>Connect Google Calendar</button>'}</div></div>
       <div class="callout"><b>2. Team calendar</b><br>${cal ? `<span class="ok">✓</span> ${esc(settings.gcalName || cal)}` : 'Not set up yet.'}<div class="row" style="margin-top:10px">${cal ? `<button class="sm" data-gshare ${tok ? '' : 'disabled'}>Share with team</button>` : `<button class="sm pri" data-gcreate ${tok ? '' : 'disabled'}>Create team calendar</button>`}</div></div>
       <div class="callout"><b>3. Sync</b><br>${cal ? (n ? `${plural(n,'update')} waiting` : '<span class="ok">✓ Up to date</span>') : 'Set up the calendar first.'}<div class="row" style="margin-top:10px"><button class="sm" data-gsync ${tok && cal && n && !syncing ? '' : 'disabled'}>${syncing ? 'Syncing…' : 'Sync now'}</button></div></div>
     </div>
@@ -957,7 +977,7 @@ document.addEventListener('click', async e => {
     else if('gconnect' in d){ closeAll(); await gConnect(); }
     else if('gcreate' in d) await gCreateCal();
     else if('gshare' in d) await gShare();
-    else if('gsync' in d) await syncNow();
+    else if('gsync' in d) await syncNow(true);
     else if('gsetid' in d){ const v = $('gCalId').value.trim(); await update(ref(db), { 'settings/gcalId': v || null, 'settings/gcalName': v ? 'Existing calendar' : null }); toast('Calendar saved'); queueSync(); }
   }catch(x){ denied(x); }
 });
