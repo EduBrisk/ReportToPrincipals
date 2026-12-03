@@ -188,8 +188,8 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 
 <div id="app" hidden>
   <div class="bar"><div class="wrap">
-    <div class="brand"><span class="mark">EB</span><div>Principal Reports<small>EduBrisk report rounds</small></div></div>
-    <label class="rsel"><span>Round</span><select id="roundSel" aria-label="Report round"></select></label>
+    <div class="brand"><span class="mark">EB</span><div>Principal Reports<small>EduBrisk reports to principals</small></div></div>
+    <label class="rsel"><span>Report</span><select id="roundSel" aria-label="Report period"></select></label>
     <div class="user"><span id="who"></span><span class="badge" id="role"></span>
       <button class="sm ghost bellwrap" id="bellBtn" type="button" aria-label="Reminders" title="Reminders"><svg class="i"><use href="#i-bell"/></svg><span class="dot" id="bellN" hidden></span></button>
       <button class="sm" id="signOut" type="button">Sign out</button></div>
@@ -205,7 +205,7 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
     <section class="card calcard">
       <div class="calhead">
         <div class="mnav"><button class="sm" type="button" id="mPrev" aria-label="Previous month">‹</button><b id="mLabel"></b><button class="sm" type="button" id="mNext" aria-label="Next month">›</button><button class="sm" type="button" id="mToday">Today</button></div>
-        <div class="legend"><span class="lg"><i style="background:var(--acc)"></i>Today</span><span class="lg"><i style="background:var(--soft);border:1px solid var(--line)"></i>Planned</span><span class="lg"><i style="background:var(--sent)"></i>Sent</span><span class="lg"><i style="background:var(--acc-ink);opacity:.5"></i>Past date, not sent</span></div>
+        <div class="legend"><span class="lg"><i style="background:var(--acc)"></i>Today</span><span class="lg"><i style="background:var(--soft);border:1px solid var(--line)"></i>Planned</span><span class="lg"><i style="background:var(--sent)"></i>Sent (on the day it went)</span><span class="lg"><i style="background:var(--acc-ink);opacity:.5"></i>Past date, not sent</span></div>
         <div class="row"><span class="meta" id="gState"></span><button class="sm" type="button" id="icsBtn"><svg class="i"><use href="#i-down"/></svg>.ics</button></div>
       </div>
       <div class="cal7" id="cal"></div>
@@ -254,12 +254,12 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 
       <section id="v-admin" hidden class="admin">
         <div class="card">
-          <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3>Report rounds</h3><button class="pri" type="button" data-newround>New round</button></div>
+          <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3>Reports</h3><button class="pri" type="button" data-newround>Start a new report</button></div>
           <div class="tbl" id="roundTable"></div>
         </div>
         <div class="card" style="display:grid;gap:12px">
           <h3>Google Calendar</h3>
-          <p class="meta" style="margin:0">Each planned school becomes an event on a shared team calendar, at the reminder time, with the principal's contact, remarks and the report link. Events turn green when a school is marked sent. Changes sync on their own while you're connected (the connection lasts about an hour; connect again when asked).</p>
+          <p class="meta" style="margin:0">Every report you save as sent adds an event <b>“Sent Report to &lt;school&gt;”</b> on the day it went, with the report link. Schools still to send appear as <b>“Send report to &lt;school&gt;”</b> on their planned day, with a reminder. Changes sync on their own while you're connected (the connection lasts about an hour; connect again when asked).</p>
           <div id="gPanel"></div>
         </div>
         <div class="card">
@@ -279,7 +279,7 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
             <label class="field">Calendar reminder time<input id="remAt" type="time"></label>
             <label class="field">Your name (recorded as "Sent by")<input id="me" placeholder="e.g. Arwa"></label>
           </div>
-          <label class="field">Email message. Placeholders: {principal} {school} {round} {link}<textarea id="tpl" style="min-height:190px"></textarea></label>
+          <label class="field">Email message. Placeholders: {principal} {school} {period} {link}<textarea id="tpl" style="min-height:190px"></textarea></label>
           <div class="row"><button class="pri" id="saveSet" type="button">Save settings</button></div>
         </div>
       </section>
@@ -288,20 +288,22 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 </div>
 
 <dialog id="dlg"><form class="dlg" id="sentForm">
-  <h2 id="dTitle">Mark as sent</h2>
+  <h2 id="dTitle">Send report</h2>
   <p class="meta" id="dSub" style="margin:-6px 0 0"></p>
-  <label class="field">Report link<input id="dLink" type="url" required placeholder="https://drive.google.com/…"></label>
+  <label class="field">This school's report (drive link)<input id="dLink" type="url" required placeholder="https://drive.google.com/…"></label>
+  <div class="row"><a class="btn sm" id="dMail" href="#"><svg class="i"><use href="#i-mail"/></svg>Open email draft</a><button type="button" class="sm" id="dCopy"><svg class="i"><use href="#i-copy"/></svg>Copy message</button><span class="meta" id="dTo"></span></div>
   <div class="g2"><label class="field">Sent on<input id="dDate" type="date" required></label><label class="field">Sent by<input id="dBy"></label></div>
   <label class="field">Remarks<input id="dRemark" placeholder="e.g. 10th is the meeting"></label>
-  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
+  <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit"><svg class="i"><use href="#i-check"/></svg>Save as sent</button></div>
 </form></dialog>
 
 <dialog id="rndDlg"><form class="dlg" id="roundForm">
-  <h2 id="rnTitle">New report round</h2>
-  <label class="field">Round name<input id="rnName" required placeholder="e.g. Dec 2026 report"></label>
-  <div class="g2"><label class="field">Starts on<input id="rnStart" type="date" required></label><label class="field">Schools per day<input id="rnPer" type="number" min="1" max="10" value="2"></label></div>
-  <label class="field">Report link (drive) – can be added later<input id="rnLink" type="url" placeholder="https://drive.google.com/…"></label>
-  <label class="check" id="rnActWrap"><input type="checkbox" id="rnAct" checked> Make this the active round</label>
+  <h2 id="rnTitle">Start a new report</h2>
+  <p class="meta" style="margin:-6px 0 0">Each school gets its own report covering these three months. You add each school's drive link when you send it.</p>
+  <div class="g2"><label class="field">Report covers – from<input id="rnFrom" type="month" required></label><label class="field">to<input id="rnTo" type="month" required></label></div>
+  <label class="field">Name<input id="rnName" required placeholder="e.g. Sep–Nov 2026 report"></label>
+  <div class="g2"><label class="field">Start sending on<input id="rnStart" type="date" required></label><label class="field">Schools per day<input id="rnPer" type="number" min="1" max="10" value="2"></label></div>
+  <label class="check" id="rnActWrap"><input type="checkbox" id="rnAct" checked> Make this the current report</label>
   <p class="callout" id="rnNote" hidden></p>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
 </form></dialog>
@@ -328,7 +330,7 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 
 <dialog id="idlg" class="wide"><div class="dlg">
   <h2>Import from Excel or CSV</h2>
-  <p class="meta" style="margin:0">Columns are matched by heading: <b>School</b>, City, Region, Principal, Email, Phone. Optional: <b>Round</b> (name; blank = active round), <b>Planned date</b>, <b>Sent on</b>, Report link, Sent by, Remarks. Schools already listed are matched by name and only their empty fields are filled.</p>
+  <p class="meta" style="margin:0">Columns are matched by heading: <b>School</b>, City, Region, Principal, Email, Phone. Optional: <b>Round</b> (report name; blank = current report), <b>Planned date</b>, <b>Sent on</b>, Report link, Sent by, Remarks. Schools already listed are matched by name and only their empty fields are filled.</p>
   <label class="drop" id="drop"><input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden><b>Choose a file</b> or drop it here</label>
   <details><summary class="meta" style="cursor:pointer">…or paste rows copied from Excel</summary><textarea id="iPaste" placeholder="Paste with the heading row. Without headings, each line is taken as a school name." style="margin-top:8px"></textarea><button type="button" id="iParse" class="sm" style="margin-top:8px">Preview pasted rows</button></details>
   <div id="iPrev"></div>
@@ -384,7 +386,7 @@ const keyEmail = e => String(e||'').trim().toLowerCase().replaceAll('.', ',');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2800); };
 const ROLE = { admin:'Admin', member:'EB Team Member' };
-const DEFAULT_TPL = "Dear {principal},\n\nGreetings from EduBrisk!\n\nPlease find our report for {school} ({round}) at the link below:\n{link}\n\nWe would be glad to walk you through it at your convenience.\n\nWarm regards,\nTeam EduBrisk";
+const DEFAULT_TPL = "Dear {principal},\n\nGreetings from EduBrisk!\n\nPlease find the EduBrisk report for {school} covering {period} at the link below:\n{link}\n\nWe would be glad to walk you through it at your convenience.\n\nWarm regards,\nTeam EduBrisk";
 
 /* ---------- state ---------- */
 let schools = {}, reports = {}, rounds = {}, plans = {}, settings = {}, members = {}, loaded = {s:false, r:false, ro:false, p:false};
@@ -464,9 +466,13 @@ function start(){
 const denied = x => toast(/permission/i.test(x?.message||'') ? 'Only Arwa and Alvin (admins) can do that' : `Couldn't save: ${x?.message||x}`);
 
 /* ---------- message ---------- */
-function message(s){ const r = R() || {}; return (settings.template || DEFAULT_TPL).replaceAll('{principal}', s.principal || 'Sir/Madam').replaceAll('{school}', s.name).replaceAll('{round}', r.name || '').replaceAll('{quarter}', r.name || '').replaceAll('{link}', r.link || '[report link]'); }
-function mailto(s){ return `mailto:${encodeURIComponent(s.email||'')}?subject=${encodeURIComponent(`EduBrisk report – ${R()?.name || ''}`)}&body=${encodeURIComponent(message(s))}`; }
-const actBtns = (s, k, c) => `<a class="btn sm" href="${esc(mailto(s))}" title="Open an email draft" aria-label="Email draft"><svg class="i"><use href="#i-mail"/></svg>${c ? '' : 'Email'}</a><button class="sm" data-copy="${esc(s.id)}" title="Copy message" aria-label="Copy message"><svg class="i"><use href="#i-copy"/></svg>${c ? '' : 'Copy'}</button>${k !== 'sent' ? `<button class="sm pri adm" data-sent="${esc(s.id)}"><svg class="i"><use href="#i-check"/></svg>Mark sent</button>` : ''}`;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ym = v => { const [y,m] = String(v||'').split('-').map(Number); return { y, m }; };
+const ymAdd = (v, n) => { const { y, m } = ym(v), i = y*12 + (m-1) + n; return `${Math.floor(i/12)}-${pad(i%12 + 1)}`; };
+function periodOf(r){ if(!r?.from || !r?.to) return r?.name || ''; const a = ym(r.from), b = ym(r.to); return a.y === b.y ? `${MON[a.m-1]}–${MON[b.m-1]} ${b.y}` : `${MON[a.m-1]} ${a.y} – ${MON[b.m-1]} ${b.y}`; }
+function message(s, link){ const r = R() || {}; return (settings.template || DEFAULT_TPL).replaceAll('{principal}', s.principal || 'Sir/Madam').replaceAll('{school}', s.name).replaceAll('{period}', periodOf(r)).replaceAll('{round}', periodOf(r)).replaceAll('{quarter}', periodOf(r)).replaceAll('{link}', link || '[report link]'); }
+function mailto(s, link){ return `mailto:${encodeURIComponent(s.email||'')}?subject=${encodeURIComponent(`EduBrisk report – ${s.name} – ${periodOf(R())}`)}&body=${encodeURIComponent(message(s, link))}`; }
+const actBtns = (s, k) => k !== 'sent' ? `<button class="sm pri adm" data-sent="${esc(s.id)}"><svg class="i"><use href="#i-mail"/></svg>Send report</button>` : '';
 
 /* ---------- render ---------- */
 function ready(){ return loaded.s && loaded.r && loaded.ro && loaded.p; }
@@ -481,35 +487,39 @@ function render(){
 
 function renderHero(){
   const r = R(), rid = RID();
-  if(!r){ $('slip').innerHTML = `<div class="eyebrow">${esc(dayL(today()))}</div><div class="big">No report round is running</div><p class="info">${isAdmin ? 'Start a round to plan which schools get the report on which day.' : 'Arwa or Alvin will start the next round.'}</p><div class="row"><button class="pri adm" data-newround>Start a round</button></div>`; return; }
+  if(!r){ $('slip').innerHTML = `<div class="eyebrow">${esc(dayL(today()))}</div><div class="big">No report in progress</div><p class="info">${isAdmin ? 'Start a report: choose the three months it covers, then plan which schools get it on which day.' : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start a report</button></div>`; return; }
   const all = active(), st = all.map(s => ({ s, ...stOf(s, rid) }));
   const td = st.filter(x => x.k === 'today'), late = st.filter(x => x.k === 'late'), sent = st.filter(x => x.k === 'sent');
   const nxt = st.filter(x => x.k === 'planned').sort((a,b) => a.p.date.localeCompare(b.p.date));
-  const past = rid !== activeId() ? '<span class="tag" style="background:#ffffff26">Not the active round</span>' : '';
+  const past = rid !== activeId() ? '<span class="tag" style="background:#ffffff26">Not the current report</span>' : '';
   let body;
   if(!all.length) body = `<div class="big">No schools on the list yet</div><div class="row"><button class="pri adm" data-go="schools">Add schools</button></div>`;
-  else if(sent.length === all.length) body = `<div class="big">All ${all.length} schools have this round's report</div><p class="info">Nothing left to send for ${esc(r.name)}.</p>`;
+  else if(sent.length === all.length) body = `<div class="big">All ${all.length} schools have their ${esc(periodOf(r))} report</div><p class="info">${isAdmin ? `When the next three months are over, start the next report (${esc(periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) }))}).` : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start the next report</button></div>`;
   else if(td.length) body = `<div class="big">Send today</div>` + td.map(x => `<div class="todo"><div><div class="tname">${esc(x.s.name)}</div><div class="info">${[place(x.s), x.s.principal || 'Principal not added', x.s.email].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('')}</div>${x.p.remark ? `<div class="rmk">${esc(x.p.remark)}</div>` : ''}</div><div class="row">${actBtns(x.s, x.k)}</div></div>`).join('');
   else if(nxt.length) body = `<div class="big">Nothing planned for today</div><p class="info">Next: <b style="color:#fff">&nbsp;${esc(nxt[0].s.name)}</b>&nbsp;on ${esc(dayL(nxt[0].p.date))}</p>`;
-  else body = `<div class="big">No dates planned yet</div><p class="info">${isAdmin ? 'Plan the round to give each school a day – two a day, Monday to Saturday.' : 'Arwa or Alvin will plan the dates.'}</p><div class="row"><button class="pri adm" data-plan>Plan the round</button></div>`;
+  else body = `<div class="big">No dates planned yet</div><p class="info">${isAdmin ? 'Plan the dates to give each school a day – two a day, Monday to Saturday.' : 'Arwa or Alvin will plan the dates.'}</p><div class="row"><button class="pri adm" data-plan>Plan the dates</button></div>`;
   const foot = [];
   if(late.length) foot.push(`<span><b style="color:#ffb3a3">${plural(late.length,'school')}</b> past the planned date: ${esc(late.slice(0,3).map(x => x.s.name).join(', '))}${late.length > 3 ? ` +${late.length-3}` : ''}</span><button class="sm adm" data-plan>Reschedule</button>`);
   if(td.length && nxt.length) foot.push(`<span>Next: ${esc(nxt[0].s.name)}, ${esc(dayL(nxt[0].p.date))}</span>`);
-  $('slip').innerHTML = `<div class="eyebrow">${esc(dayL(today()))} · ${esc(r.name)} ${past}</div>${body}${foot.length ? `<div class="slipfoot">${foot.join('')}</div>` : ''}`;
+  $('slip').innerHTML = `<div class="eyebrow">${esc(dayL(today()))} · ${esc(r.name)} ${past}</div>${sentToday(rid)}${body}${foot.length ? `<div class="slipfoot">${foot.join('')}</div>` : ''}`;
 }
 
+function sentToday(rid){
+  if(!rid) return ''; const t = today(), list2 = active().filter(s => reports[rid]?.[s.id]?.sentOn === t);
+  return list2.length ? `<div class="info" style="color:#a7f0d6"><span>✓ Sent today: ${esc(list2.map(s => s.name).join(', '))}</span></div>` : '';
+}
 function renderStats(){
   const r = R(), rid = RID();
-  if(!r){ $('stats').innerHTML = `<div class="head"><h3>Report rounds</h3><p class="meta" style="margin:0">Each round sends one report to every school. ${isAdmin ? 'Create one to begin.' : ''}</p></div>`; return; }
+  if(!r){ $('stats').innerHTML = `<div class="head"><h3>Reports to principals</h3><p class="meta" style="margin:0">Every three months each school gets a report on the period just finished. ${isAdmin ? 'Start one to begin.' : ''}</p></div>`; return; }
   const all = active(), st = all.map(s => stOf(s, rid)), n = k => st.filter(x => x.k === k).length;
   const sent = n('sent'), pct = all.length ? Math.round(sent / all.length * 100) : 0;
   const dates = st.filter(x => x.k !== 'sent' && x.p?.date).map(x => x.p.date).sort();
   $('stats').innerHTML = `
-    <div class="head"><h3>${esc(r.name)}</h3><div class="meta">Started ${esc(nice(r.start))} · ${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open report</a>` : `<b style="color:var(--acc-ink)">Report link not added</b>`}${isAdmin ? ` · <button class="link" style="font-size:13px" data-editround="${esc(rid)}">Edit</button>` : ''}</div></div>
+    <div class="head"><h3>${esc(r.name)}</h3><div class="meta">Covers ${esc(periodOf(r))} · sending from ${esc(nice(r.start))}${isAdmin ? ` · <button class="link" style="font-size:13px" data-editround="${esc(rid)}">Edit</button>` : ''}</div></div>
     <div class="ring"><svg viewBox="0 0 124 124"><circle class="t" cx="62" cy="62" r="50"/><circle class="p" cx="62" cy="62" r="50" stroke-dasharray="314.2" stroke-dashoffset="${314.2 * (1 - pct/100)}"/></svg><div class="v"><span>${pct}%<small>${sent} of ${all.length} sent</small></span></div></div>
     <div class="kpis"><div class="kpi"><b>${all.length - sent}</b><span>still to send</span></div><div class="kpi"><b>${n('late')}</b><span>past planned date</span></div>
       <div class="kpi"><b>${dates.length ? esc(short(dates[dates.length-1])) : '–'}</b><span>planned finish</span></div><div class="kpi"><b>${n('none')}</b><span>without a date</span></div></div>
-    <div class="acts row adm"><button class="pri" data-plan>${dates.length ? 'Re-plan dates' : 'Plan the round'}</button>${r.link ? '' : `<button data-mklink="${esc(rid)}">Add report link</button>`}</div>`;
+    <div class="acts row adm"><button class="pri" data-plan>${dates.length ? 'Re-plan dates' : 'Plan the dates'}</button></div>`;
 }
 
 function calItems(){
@@ -525,11 +535,11 @@ function renderCal(){
   for(let i = 0; i < weeks * 7; i++){
     const d = new Date(calM.y, calM.m, 1 - off + i), ds = ymd(d), its = (items[ds] || []).sort((a,b) => order[a.k] - order[b.k]);
     cells.push(`<button type="button" class="day${d.getMonth() !== calM.m ? ' out' : ''}${d.getDay() === 0 ? ' sun' : ''}${ds === t ? ' today' : ''}${ds === selDay ? ' sel' : ''}" data-day="${ds}" aria-label="${esc(dayL(ds))}: ${its.length} school(s)">
-      <span class="dn">${d.getDate()}${its.length ? `<em>${its.length}</em>` : ''}</span><span class="chips">${its.slice(0,3).map(x => `<span class="chip ${x.k}" title="${esc(x.s.name)}">${esc(x.s.name)}</span>`).join('')}</span>${its.length > 3 ? `<span class="more">+${its.length-3} more</span>` : ''}</button>`);
+      <span class="dn">${d.getDate()}${its.length ? `<em>${its.length}</em>` : ''}</span><span class="chips">${its.slice(0,3).map(x => `<span class="chip ${x.k}" title="${esc((x.k === 'sent' ? 'Sent: ' : '') + x.s.name)}">${x.k === 'sent' ? '✓ ' : ''}${esc(x.s.name)}</span>`).join('')}</span>${its.length > 3 ? `<span class="more">+${its.length-3} more</span>` : ''}</button>`);
   }
   $('cal').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<div class="dow">${d}</div>`).join('') + cells.join('');
   const its = items[selDay] || [];
-  $('dayPanel').innerHTML = `<b>${esc(dayL(selDay))}</b>` + (its.length ? its.map(x => `<div class="drow"><div><button class="link" data-detail="${esc(x.s.id)}">${esc(x.s.name)}</button> <span class="st ${x.k}">${x.k === 'sent' ? `Sent ${esc(short(x.x.r.sentOn))}` : ST_LABEL[x.k]}</span><div class="meta">${esc([place(x.s), x.s.principal, x.x.p?.remark].filter(Boolean).join(' · '))}</div></div><div class="row">${x.k === 'sent' ? (x.x.r.link || R()?.link ? `<a class="btn sm" href="${esc(x.x.r.link || R().link)}" target="_blank" rel="noopener">Open report</a>` : '') : actBtns(x.s, x.k)}</div></div>`).join('') : '<span class="meta">No schools on this day.</span>');
+  $('dayPanel').innerHTML = `<b>${esc(dayL(selDay))}</b>` + (its.length ? its.map(x => `<div class="drow"><div><button class="link" data-detail="${esc(x.s.id)}">${esc(x.s.name)}</button> <span class="st ${x.k}">${x.k === 'sent' ? `Sent ${esc(short(x.x.r.sentOn))}` : ST_LABEL[x.k]}</span><div class="meta">${esc([place(x.s), x.s.principal, x.x.p?.remark].filter(Boolean).join(' · '))}</div></div><div class="row">${x.k === 'sent' ? (x.x.r.link ? `<a class="btn sm" href="${esc(x.x.r.link)}" target="_blank" rel="noopener">Open report</a>` : '') : actBtns(x.s, x.k)}</div></div>`).join('') : '<span class="meta">No schools on this day.</span>');
   const g = settings.gcalId;
   $('gState').innerHTML = g ? `<span class="ok">✓</span> On Google Calendar${settings.gcalName ? ` (${esc(settings.gcalName)})` : ''}` : (isAdmin ? '<button class="link" style="font-size:13px" data-go="admin">Connect Google Calendar</button>' : '');
 }
@@ -537,7 +547,7 @@ function renderCal(){
 function renderRoster(){
   if($('rTable').contains(document.activeElement) && document.activeElement.matches('input')) return;
   const rid = RID(), all = active();
-  if(!rid){ $('rTable').innerHTML = '<p class="empty">No round yet.</p>'; $('fs').innerHTML = ''; return; }
+  if(!rid){ $('rTable').innerHTML = '<p class="empty">No report in progress.</p>'; $('fs').innerHTML = ''; return; }
   const regions = [...new Set(all.map(regionOf))].sort(), frv0 = $('fr').value;
   $('fr').innerHTML = `<option value="">All regions</option>` + regions.map(x => `<option${x === frv0 ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const st = new Map(all.map(s => [s.id, stOf(s, rid)])), c = k => all.filter(s => k === 'due' ? st.get(s.id).k !== 'sent' : st.get(s.id).k === k).length;
@@ -550,15 +560,15 @@ function renderRoster(){
     const date = x.k === 'sent' ? (p.date ? `<span class="meta">${esc(dayL(p.date))}</span>` : '<span class="meta">–</span>') : isAdmin ? `<input type="date" class="dinp" data-pdate="${esc(s.id)}" value="${esc(p.date || '')}" aria-label="Planned date">` : (p.date ? esc(dayL(p.date)) : '<span class="meta">–</span>');
     const remark = isAdmin ? `<input class="rinp" data-remark="${esc(s.id)}" value="${esc(p.remark || '')}" placeholder="Add remark" aria-label="Remarks">` : esc(p.remark || '');
     const stt = x.k === 'sent' ? `<span class="st sent"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Sent ${esc(short(x.r.sentOn))}</span>` : `<span class="st ${x.k}">${ST_LABEL[x.k]}</span>`;
-    const act = x.k === 'sent' ? `${x.r.link ? `<a class="btn sm" href="${esc(x.r.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>` : actBtns(s, x.k, true);
+    const act = x.k === 'sent' ? `${x.r.link ? `<a class="btn sm" href="${esc(x.r.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>` : actBtns(s, x.k);
     return `<tr class="${x.k === 'today' ? 'hl' : ''}"><td class="n">${all.indexOf(s)+1}</td><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(place(s))}</div></td><td>${date}</td><td>${stt}</td><td>${remark}</td>
-      <td>${last ? `${esc(rounds[last.rid]?.name || '')}<div class="meta">${esc(nice(last.sentOn))}</div>` : '<span class="meta">None yet</span>'}</td><td class="act">${act}</td></tr>`; }).join('')}</tbody></table>`;
+      <td>${last ? `${last.link ? `<a href="${esc(last.link)}" target="_blank" rel="noopener">${esc(periodOf(rounds[last.rid]))}</a>` : esc(periodOf(rounds[last.rid]))}<div class="meta">sent ${esc(nice(last.sentOn))}</div>` : '<span class="meta">None yet</span>'}</td><td class="act">${act}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function renderHistory(){
   const all = active(), rl = roundList().slice(-8), aid = activeId();
-  $('hTable').innerHTML = !all.length || !rl.length ? `<p class="empty">${rl.length ? 'No schools yet.' : 'No rounds yet.'}</p>` :
-  `<table class="hist"><thead><tr><th>School</th>${rl.map(r => `<th>${esc(r.name)}<div class="meta">${esc(nice(r.start))}</div></th>`).join('')}<th>Sent</th></tr></thead><tbody>${all.map(s => {
+  $('hTable').innerHTML = !all.length || !rl.length ? `<p class="empty">${rl.length ? 'No schools yet.' : 'No reports yet.'}</p>` :
+  `<table class="hist"><thead><tr><th>School</th>${rl.map(r => `<th>${esc(periodOf(r))}<div class="meta">report</div></th>`).join('')}<th>Sent</th></tr></thead><tbody>${all.map(s => {
     let n = 0; const ca = s.createdAt ? ymd(new Date(s.createdAt)) : null;
     const cells = rl.map((r,i) => { const rp = reports[r.id]?.[s.id], nextStart = rl[i+1]?.start;
       if(rp){ n++; return `<td>${rp.link ? `<a class="cell c-sent" href="${esc(rp.link)}" target="_blank" rel="noopener">${esc(short(rp.sentOn))}</a>` : `<span class="cell c-sent">${esc(short(rp.sentOn))}</span>`}</td>`; }
@@ -584,12 +594,11 @@ function renderSchools(){
 function renderAdmin(){
   if(!isAdmin) return;
   const rl = roundList().reverse(), aid = activeId(), n = active().length;
-  $('roundTable').innerHTML = !rl.length ? '<p class="empty">No rounds yet – create the first one.</p>' :
-  `<table class="stack"><thead><tr><th>Round</th><th>Starts</th><th>Report</th><th>Sent</th><th></th></tr></thead><tbody>${rl.map(r => `<tr>
-    <td><b>${esc(r.name)}</b>${r.id === aid ? ' <span class="st sent">Active</span>' : ''}</td><td>${esc(nice(r.start))}</td>
-    <td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Open</a>` : '<span class="meta">Not added</span>'}</td>
+  $('roundTable').innerHTML = !rl.length ? '<p class="empty">No reports yet – start the first one.</p>' :
+  `<table class="stack"><thead><tr><th>Report</th><th>Covers</th><th>Sending from</th><th>Sent</th><th></th></tr></thead><tbody>${rl.map(r => `<tr>
+    <td><b>${esc(r.name)}</b>${r.id === aid ? ' <span class="st sent">Current</span>' : ''}</td><td>${esc(periodOf(r))}</td><td>${esc(nice(r.start))}</td>
     <td>${Object.keys(reports[r.id] || {}).filter(id => schools[id]).length}/${n}</td>
-    <td class="act">${r.id === aid ? '' : `<button class="sm" data-activate="${esc(r.id)}">Make active</button> `}<button class="sm" data-editround="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table>`;
+    <td class="act">${r.id === aid ? '' : `<button class="sm" data-activate="${esc(r.id)}">Make current</button> `}<button class="sm" data-editround="${esc(r.id)}">Edit</button></td></tr>`).join('')}</tbody></table>`;
   renderG();
 }
 
@@ -606,11 +615,11 @@ function openDetail(id){
   const items = roundList().reverse().map(r => { const rp = reports[r.id]?.[id], p = plans[r.id]?.[id] || {};
     const what = rp ? `<span class="st sent">Sent ${esc(nice(rp.sentOn))}</span> ${rp.link ? `<a href="${esc(rp.link)}" target="_blank" rel="noopener">Open report</a>` : ''}`
       : r.id === aid ? (p.date ? `<span class="st ${stOf(s, r.id).k}">Planned ${esc(dayL(p.date))}</span>` : '<span class="st none">No date yet</span>') : '<span class="st off">Not sent</span>';
-    return `<li><div><b>${esc(r.name)}</b><div class="meta">${esc(nice(r.start))}</div></div><div>${what}<div class="meta">${esc([rp?.sentBy && 'by ' + rp.sentBy, p.remark || rp?.notes].filter(Boolean).join(' · '))}</div></div></li>`; }).join('');
+    return `<li><div><b>${esc(periodOf(r))}</b><div class="meta">report</div></div><div>${what}<div class="meta">${esc([rp?.sentBy && 'by ' + rp.sentBy, p.remark || rp?.notes].filter(Boolean).join(' · '))}</div></div></li>`; }).join('');
   $('hBody').innerHTML = `<div class="row" style="justify-content:space-between;align-items:start"><div><h2>${esc(s.name)}</h2><p class="meta" style="margin:6px 0 0">${esc(place(s))}</p></div><button type="button" data-close class="sm">Close</button></div>
     <p style="margin:0">${esc(s.principal || 'Principal not added')}${s.email ? ` · ${esc(s.email)}` : ''}${s.phone ? ` · ${esc(s.phone)}` : ''}</p>
-    ${items ? `<ul class="timeline">${items}</ul>` : '<p class="meta">No rounds yet.</p>'}
-    <div class="row adm"><button type="button" data-edit="${esc(id)}">Edit school</button>${RID() && !rep()[id] ? `<button class="pri" type="button" data-sent="${esc(id)}">Mark sent for ${esc(R().name)}</button>` : ''}</div>`;
+    ${items ? `<ul class="timeline">${items}</ul>` : '<p class="meta">No reports yet.</p>'}
+    <div class="row adm"><button type="button" data-edit="${esc(id)}">Edit school</button>${RID() && !rep()[id] ? `<button class="pri" type="button" data-sent="${esc(id)}">Send ${esc(periodOf(R()))} report</button>` : ''}</div>`;
   if(!$('hdlg').open) $('hdlg').showModal();
 }
 
@@ -619,18 +628,18 @@ function names(arr){ const n = arr.map(x => x.s.name); return n.slice(0,4).join(
 function reminders(){
   const out = []; if(!ready()) return out;
   const rid = activeId(), all = active();
-  if(!rid){ if(all.length) out.push({ lvl:'warn', act:'newround', title:'No report round is running', body: isAdmin ? 'Start a round to plan dates and track sends.' : 'Arwa or Alvin will start the next round.' }); return out; }
+  if(!rid){ if(all.length) out.push({ lvl:'warn', act:'newround', title:'No report in progress', body: isAdmin ? 'Start a report to plan dates and track sends.' : 'Arwa or Alvin will start the next report.' }); return out; }
   const r = rounds[rid], st = all.map(s => ({ s, ...stOf(s, rid) }));
-  if(!r.link) out.push({ lvl:'warn', act:'link', title:`Add the report link for ${r.name}`, body:'Sending can start once the report is ready in the drive and its link is added here.' });
   const late = st.filter(x => x.k === 'late'), none = st.filter(x => x.k === 'none'), td = st.filter(x => x.k === 'today');
   if(late.length) out.push({ lvl:'alert', act:'plan', title:`${plural(late.length,'school')} past the planned date`, body: names(late) });
-  if(none.length) out.push({ lvl:'warn', act:'plan', title: none.length === all.length ? `Plan the dates for ${r.name}` : `${plural(none.length,'school')} without a date`, body: none.length === all.length ? `${all.length} schools, two a day, Monday to Saturday.` : names(none) });
+  if(none.length) out.push({ lvl:'warn', act:'plan', title: none.length === all.length ? `Plan the sending dates for ${r.name}` : `${plural(none.length,'school')} without a date`, body: none.length === all.length ? `${all.length} schools, two a day, Monday to Saturday.` : names(none) });
   if(td.length) out.push({ lvl:'info', today:true, title:`Send today: ${td.map(x => x.s.name).join(', ')}`, body: r.name });
+  if(all.length && st.every(x => x.k === 'sent')) out.push({ lvl:'info', act:'newround', title:`All schools have their ${periodOf(r)} report`, body:`Start the next report (${periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) })}) when that period is over.` });
   if(isAdmin && settings.gcalId){ const n = calPending().length; if(n && !gTok()) out.push({ lvl:'info', act:'gconnect', title:`${plural(n,'Google Calendar update')} waiting`, body:'Connect Google Calendar to send them.' }); }
   return out;
 }
 function noticeHTML(x){
-  const a = { newround:['Start a round','data-newround'], link:['Add report link',`data-mklink="${esc(activeId())}"`], plan:['Plan dates','data-plan'], gconnect:['Connect','data-gconnect'] }[x.act];
+  const a = { newround:['Start a report','data-newround'], plan:['Plan dates','data-plan'], gconnect:['Connect','data-gconnect'] }[x.act];
   return `<div class="notice ${x.lvl}"><div><b>${esc(x.title)}</b><p>${esc(x.body)}</p></div>${a && isAdmin ? `<button class="sm pri" ${a[1]}>${a[0]}</button>` : ''}</div>`;
 }
 function renderNotices(){
@@ -708,19 +717,22 @@ async function gfetch(path, opt = {}){
   return j;
 }
 const trackerUrl = () => location.origin + location.pathname;
-function evSig(rid, s, p){ const r = rounds[rid]; return [p.date, reports[rid]?.[s.id] ? 1 : 0, s.name, s.principal, s.email, p.remark, r.link, r.name, cfg().remAt].map(v => v || '').join('|'); }
+function evSig(rid, s, p){ const r = rounds[rid], rp = reports[rid]?.[s.id]; return [p.date, rp?.sentOn, rp?.link, rp?.sentBy, s.name, s.principal, s.email, p.remark, r.name, cfg().remAt].map(v => v || '').join('|'); }
+const evKind = (rid, sid) => reports[rid]?.[sid] ? 's' : 'p';
 function evBody(rid, s, p){
-  const r = rounds[rid], rp = reports[rid]?.[s.id], [h,m] = cfg().remAt.split(':').map(Number), e = h*60 + m + 15;
-  return { status:'confirmed', summary: rp ? `✓ Sent: ${s.name}` : `Send report: ${s.name}`, location: place(s),
-    description: [`${r.name} – EduBrisk report to principals`, s.principal && `Principal: ${s.principal}`, s.email && `Email: ${s.email}`, s.phone && `Phone: ${s.phone}`, p.remark && `Remarks: ${p.remark}`, r.link && `Report: ${r.link}`, rp && `Sent ${nice(rp.sentOn)}${rp.sentBy ? ' by ' + rp.sentBy : ''}`, `Tracker: ${trackerUrl()}`].filter(Boolean).join('\n'),
+  const r = rounds[rid], rp = reports[rid]?.[s.id];
+  const description = [`${r.name} (covers ${periodOf(r)})`, s.principal && `Principal: ${s.principal}`, s.email && `Email: ${s.email}`, s.phone && `Phone: ${s.phone}`, p.remark && `Remarks: ${p.remark}`, rp?.link && `Report: ${rp.link}`, rp && `Sent ${nice(rp.sentOn)}${rp.sentBy ? ' by ' + rp.sentBy : ''}`, `Tracker: ${trackerUrl()}`].filter(Boolean).join('\n');
+  if(rp) return { status:'confirmed', summary:`Sent Report to ${s.name}`, location: place(s), description, start:{ date: rp.sentOn }, end:{ date: addDays(rp.sentOn, 1) }, colorId:'10', transparency:'transparent', reminders:{ useDefault:false, overrides:[] } };
+  const [h,m] = cfg().remAt.split(':').map(Number), e = h*60 + m + 15;
+  return { status:'confirmed', summary:`Send report to ${s.name}`, location: place(s), description,
     start:{ dateTime:`${p.date}T${pad(h)}:${pad(m)}:00`, timeZone:'Asia/Kolkata' }, end:{ dateTime:`${p.date}T${pad(Math.floor(e/60) % 24)}:${pad(e % 60)}:00`, timeZone:'Asia/Kolkata' },
-    colorId: rp ? '10' : '6', reminders:{ useDefault:false, overrides: rp ? [] : [{ method:'popup', minutes:0 }] } };
+    colorId:'6', reminders:{ useDefault:false, overrides:[{ method:'popup', minutes:0 }] } };
 }
 function calPending(){
   const rid = activeId(), cal = settings.gcalId; if(!rid || !cal) return [];
   const out = [], act = new Set(active().map(s => s.id));
-  for(const s of active()){ const p = pl(rid)[s.id];
-    if(!p?.date){ if(p?.gId) out.push({ sid:s.id, del:true, p }); continue; }
+  for(const s of active()){ const p = pl(rid)[s.id] || {};
+    if(!p.date && !reports[rid]?.[s.id]){ if(p.gId) out.push({ sid:s.id, del:true, p }); continue; }
     const sig = evSig(rid, s, p); if(p.gSig !== sig || p.gCal !== cal) out.push({ sid:s.id, p, sig }); }
   for(const [sid, p] of Object.entries(pl(rid))) if(!act.has(sid) && p.gId) out.push({ sid, del:true, p });
   return out;
@@ -733,11 +745,12 @@ async function syncNow(){
   for(const t of todo){ const base = `plans/${rid}/${t.sid}`;
     try{
       if(t.del){ if(t.p.gCal) await gfetch(`/calendars/${enc(t.p.gCal)}/events/${enc(t.p.gId)}`, { method:'DELETE' }).catch(e => { if(![404,410].includes(e.status)) throw e; });
-        upd[`${base}/gId`] = null; upd[`${base}/gSig`] = null; upd[`${base}/gCal`] = null; }
-      else { const body = evBody(rid, schools[t.sid], t.p); let ev = null;
-        if(t.p.gId && t.p.gCal === cal){ try{ ev = await gfetch(`/calendars/${enc(cal)}/events/${enc(t.p.gId)}`, { method:'PATCH', body }); }catch(e){ if(![404,410].includes(e.status)) throw e; } }
+        upd[`${base}/gId`] = null; upd[`${base}/gSig`] = null; upd[`${base}/gCal`] = null; upd[`${base}/gKind`] = null; }
+      else { const body = evBody(rid, schools[t.sid], t.p), kind = evKind(rid, t.sid); let ev = null;
+        if(t.p.gId && t.p.gCal === cal && t.p.gKind === kind){ try{ ev = await gfetch(`/calendars/${enc(cal)}/events/${enc(t.p.gId)}`, { method:'PATCH', body }); }catch(e){ if(![404,410].includes(e.status)) throw e; } }
+        else if(t.p.gId && t.p.gCal){ await gfetch(`/calendars/${enc(t.p.gCal)}/events/${enc(t.p.gId)}`, { method:'DELETE' }).catch(e => { if(![404,410].includes(e.status)) throw e; }); }
         if(!ev) ev = await gfetch(`/calendars/${enc(cal)}/events`, { method:'POST', body });
-        upd[`${base}/gId`] = ev.id; upd[`${base}/gSig`] = t.sig; upd[`${base}/gCal`] = cal; }
+        upd[`${base}/gId`] = ev.id; upd[`${base}/gSig`] = t.sig; upd[`${base}/gCal`] = cal; upd[`${base}/gKind`] = kind; }
       ok++;
     }catch(e){ fail++; last = e.message; if(e.status === 401 || e.status === 403) break; }
   }
@@ -747,7 +760,7 @@ async function syncNow(){
 }
 function queueSync(){ if(!isAdmin || !gTok() || !settings.gcalId) return; clearTimeout(syncT); syncT = setTimeout(() => { if(calPending().length) syncNow(); }, 1500); }
 async function gCreateCal(){
-  try{ const c = await gfetch('/calendars', { method:'POST', body:{ summary:'EduBrisk Principal Reports', timeZone:'Asia/Kolkata', description:'Planned report sends to school principals – kept up to date by the EduBrisk tracker.' } });
+  try{ const c = await gfetch('/calendars', { method:'POST', body:{ summary:'EduBrisk Principal Reports', timeZone:'Asia/Kolkata', description:'Reports sent and planned for school principals – kept up to date by the EduBrisk tracker.' } });
     await update(ref(db), { 'settings/gcalId':c.id, 'settings/gcalName':c.summary }); toast('Team calendar created – now share it with the team'); queueSync(); }
   catch(x){ toast(`Couldn't create the calendar: ${x.message}`); }
 }
@@ -773,17 +786,18 @@ function renderG(){
 
 /* ---------- .ics download ---------- */
 function downloadIcs(){
-  const rid = RID(); if(!rid) return toast('No round yet');
+  const rid = RID(); if(!rid) return toast('No report in progress');
   const stamp = new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z', tx = x => String(x).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/[,;]/g, c => '\\' + c);
   const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EduBrisk//Principal Reports//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:${tx('EduBrisk – ' + R().name)}`,
     'BEGIN:VTIMEZONE','TZID:Asia/Kolkata','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0530','TZOFFSETTO:+0530','TZNAME:IST','END:STANDARD','END:VTIMEZONE'];
   let n = 0;
-  active().forEach(s => { const p = pl(rid)[s.id]; if(!p?.date) return; const b = evBody(rid, s, p); n++;
-    L.push('BEGIN:VEVENT', `UID:${rid}-${s.id}@edubrisk`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Asia/Kolkata:${b.start.dateTime.replace(/[-:]/g,'')}`, `DTEND;TZID=Asia/Kolkata:${b.end.dateTime.replace(/[-:]/g,'')}`,
+  active().forEach(s => { const p = pl(rid)[s.id] || {}; if(!p.date && !reports[rid]?.[s.id]) return; const b = evBody(rid, s, p); n++;
+    const when = b.start.date ? [`DTSTART;VALUE=DATE:${b.start.date.replace(/-/g,'')}`, `DTEND;VALUE=DATE:${b.end.date.replace(/-/g,'')}`] : [`DTSTART;TZID=Asia/Kolkata:${b.start.dateTime.replace(/[-:]/g,'')}`, `DTEND;TZID=Asia/Kolkata:${b.end.dateTime.replace(/[-:]/g,'')}`];
+    L.push('BEGIN:VEVENT', `UID:${rid}-${s.id}@edubrisk`, `DTSTAMP:${stamp}`, ...when,
       `SUMMARY:${tx(b.summary)}`, `DESCRIPTION:${tx(b.description)}`, `LOCATION:${tx(b.location)}`);
     if(!reports[rid]?.[s.id]) L.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${tx(b.summary)}`,'TRIGGER:PT0M','END:VALARM');
     L.push('END:VEVENT'); });
-  if(!n) return toast('No planned dates yet');
+  if(!n) return toast('Nothing sent or planned yet');
   L.push('END:VCALENDAR');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type:'text/calendar' }));
   a.download = `EduBrisk-${R().name.replace(/[^\w-]+/g,'-')}.ics`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -797,39 +811,49 @@ const closeAll = () => document.querySelectorAll('dialog[open]').forEach(d => d.
 
 function openSent(id){
   const s = schools[id], rid = RID(), r = rep(rid)[id], p = pl(rid)[id] || {};
-  $('dTitle').textContent = r ? 'Edit sent report' : 'Mark as sent'; $('dSub').textContent = `${s.name} · ${R().name}`;
-  $('dLink').value = r?.link || R().link || ''; $('dDate').value = r?.sentOn || today();
+  $('dTitle').textContent = r ? `Edit: ${s.name}` : `Send report to ${s.name}`; $('dSub').textContent = `${R().name} · covers ${periodOf(R())}`;
+  $('dLink').value = r?.link || p.link || ''; $('dDate').value = r?.sentOn || today(); $('dTo').textContent = s.email ? `To: ${s.email}` : 'No principal email saved for this school';
   $('dBy').value = r?.sentBy || ls.get('prt_me') || user?.displayName || ''; $('dRemark').value = p.remark || r?.notes || '';
-  $('sentForm').dataset.id = id; closeAll(); $('dlg').showModal();
+  $('sentForm').dataset.id = id; refreshMail(); closeAll(); $('dlg').showModal();
 }
+function refreshMail(){ const s = schools[$('sentForm').dataset.id]; if(s) $('dMail').href = mailto(s, $('dLink').value.trim()); }
+$('dLink').addEventListener('input', refreshMail);
+$('dCopy').onclick = async () => { const s = schools[$('sentForm').dataset.id]; try{ await navigator.clipboard.writeText(message(s, $('dLink').value.trim())); toast('Message copied'); }catch{ toast('Copy was blocked by the browser'); } };
 $('sentForm').onsubmit = async e => {
   e.preventDefault(); const id = e.target.dataset.id, rid = RID();
   if($('dBy').value.trim()) ls.set('prt_me', $('dBy').value.trim());
   const upd = { [`reports/${rid}/${id}`]: { link:$('dLink').value.trim(), sentOn:$('dDate').value, sentBy:$('dBy').value.trim(), recordedBy:user.email, ts:Date.now() }, [`plans/${rid}/${id}/remark`]: $('dRemark').value.trim() };
-  if(!rounds[rid].link) upd[`rounds/${rid}/link`] = $('dLink').value.trim();
   try{ await update(ref(db), upd); }catch(x){ return denied(x); }
-  $('dlg').close(); toast(`Sent to ${schools[id].name} recorded`);
+  $('dlg').close(); toast(`Sent Report to ${schools[id].name} – saved${settings.gcalId ? ' and added to the calendar' : ''}`);
 };
 
 function legacyKey(){ return Object.keys(reports).filter(k => !rounds[k] && Object.keys(reports[k] || {}).length).sort().pop() || null; }
+function autoName(){ if($('rnName').dataset.touched) return; const f = $('rnFrom').value, t = $('rnTo').value; if(f && t) $('rnName').value = `${periodOf({ from:f, to:t })} report`; }
+$('rnName').addEventListener('input', () => { $('rnName').dataset.touched = '1'; });
+$('rnFrom').addEventListener('change', () => { if($('rnFrom').value && !$('roundForm').dataset.id) $('rnTo').value = ymAdd($('rnFrom').value, 2); autoName(); });
+$('rnTo').addEventListener('change', autoName);
 function openRound(id){
-  const r = id ? rounds[id] : null, lk = !id && !Object.keys(rounds).length ? legacyKey() : null;
-  $('rnTitle').textContent = r ? 'Edit round' : 'New report round'; $('roundForm').dataset.id = id || ''; $('roundForm').dataset.legacy = lk || '';
-  $('rnName').value = r?.name || ''; $('rnStart').value = r?.start || today(); $('rnPer').value = r?.perDay || 2; $('rnLink').value = r?.link || '';
+  const r = id ? rounds[id] : null, lk = !id && !Object.keys(rounds).length ? legacyKey() : null, last = roundList().filter(x => x.to).pop();
+  $('rnTitle').textContent = r ? 'Edit report' : 'Start a new report'; $('roundForm').dataset.id = id || ''; $('roundForm').dataset.legacy = lk || '';
+  let from = r?.from || '', to = r?.to || '', start = r?.start || today();
+  if(!r){ if(last){ from = ymAdd(last.to, 1); to = ymAdd(last.to, 3); const t = ymAdd(last.to, 4); start = `${t}-01` > today() ? `${t}-01` : today(); }
+          else { const d = new Date(); to = ymAdd(`${d.getFullYear()}-${pad(d.getMonth()+1)}`, -1); from = ymAdd(to, -2); } }
+  $('rnFrom').value = from; $('rnTo').value = to; $('rnStart').value = start; $('rnPer').value = r?.perDay || 2;
+  $('rnName').dataset.touched = r ? '1' : ''; $('rnName').value = r?.name || ''; autoName();
   $('rnActWrap').hidden = !!r && id === activeId(); $('rnAct').checked = !r || id === activeId();
-  $('rnNote').hidden = !lk; if(lk) $('rnNote').textContent = `The ${plural(Object.keys(reports[lk]).length,'send')} already logged (e.g. Chinmaya Vidyalaya Anna Nagar) will be kept in this round.`;
+  $('rnNote').hidden = !lk; if(lk) $('rnNote').textContent = `The ${plural(Object.keys(reports[lk]).length,'report')} already sent (Chinmaya Vidyalaya Anna Nagar) will be kept in this report.`;
   closeAll(); $('rndDlg').showModal();
 }
 $('roundForm').onsubmit = async e => {
   e.preventDefault(); const f = e.target, id = f.dataset.id || f.dataset.legacy || push(ref(db,'rounds')).key;
-  const v = { name:norm($('rnName').value), start:$('rnStart').value, perDay:Math.max(1, +$('rnPer').value || 2), link:$('rnLink').value.trim() };
+  if($('rnTo').value < $('rnFrom').value) return toast('"To" month must be after "from"');
+  const v = { name:norm($('rnName').value), from:$('rnFrom').value, to:$('rnTo').value, start:$('rnStart').value, perDay:Math.max(1, +$('rnPer').value || 2) };
   const upd = {}; for(const [k,x] of Object.entries(v)) upd[`rounds/${id}/${k}`] = x;
   if(!f.dataset.id){ upd[`rounds/${id}/createdBy`] = user.email; upd[`rounds/${id}/createdOn`] = today(); }
   if($('rnAct').checked && !$('rnActWrap').hidden) upd['settings/activeRound'] = id;
   try{ await update(ref(db), upd); }catch(x){ return denied(x); }
-  $('rndDlg').close(); if(upd['settings/activeRound']) viewR = null; toast(f.dataset.id ? 'Round updated' : `${v.name} created${upd['settings/activeRound'] ? ' – now plan the dates' : ''}`);
+  $('rndDlg').close(); if(upd['settings/activeRound']) viewR = null; toast(f.dataset.id ? 'Report updated' : `${v.name} started${upd['settings/activeRound'] ? ' – now plan the dates' : ''}`);
 };
-function openLink(rid){ openRound(rid); $('rnTitle').textContent = 'Add report link'; setTimeout(() => $('rnLink').focus(), 50); }
 
 function openSchool(id){
   const s = id ? schools[id] : {};
@@ -865,8 +889,7 @@ document.addEventListener('click', async e => {
   try{
     if('newround' in d) openRound(null);
     else if(d.editround) openRound(d.editround);
-    else if(d.mklink) openLink(d.mklink);
-    else if(d.activate){ await set(ref(db,'settings/activeRound'), d.activate); viewR = null; toast(`${rounds[d.activate].name} is now the active round`); }
+    else if(d.activate){ await set(ref(db,'settings/activeRound'), d.activate); viewR = null; toast(`${rounds[d.activate].name} is now the current report`); }
     else if('plan' in d){ closeAll(); openPlan(); }
     else if(d.sent) openSent(d.sent);
     else if(d.undo){ if(await confirmBox(`Mark ${schools[d.undo].name} as not sent for ${R().name}?`)){ await remove(ref(db,`reports/${RID()}/${d.undo}`)); toast('Moved back to "to send"'); } }
@@ -926,7 +949,7 @@ function exportXlsx(){
     const rs = [['Priority','School','City','Region','Principal','Email','Phone','Planned date','Status','Sent on','Sent by','Report link','Remarks','Previous report']];
     all.forEach((s,i) => { const x = stOf(s, rid), last = lastBefore(s.id, rid);
       rs.push([i+1, s.name, s.city||'', norm(s.region), s.principal||'', s.email||'', s.phone||'', x.p?.date ? nice(x.p.date) : '', x.k === 'sent' ? 'Sent' : x.k === 'none' ? 'Not sent – no date' : x.k === 'late' ? 'Not sent – past planned date' : 'Not sent', x.r ? nice(x.r.sentOn) : '', x.r?.sentBy || '', x.r?.link || '', x.p?.remark || x.r?.notes || '', last ? `${rounds[last.rid]?.name || ''} – ${nice(last.sentOn)}` : '']); });
-    rs.push([], ['', `${R().name}: ${all.filter(s => rep(rid)[s.id]).length} of ${all.length} sent`, `Exported ${nice(today())}`]);
+    rs.push([], ['', `${R().name} (covers ${periodOf(R())}): ${all.filter(s => rep(rid)[s.id]).length} of ${all.length} sent`, `Exported ${nice(today())}`]);
     X.utils.book_append_sheet(wb, sheet(X, rs, [8,38,16,16,22,28,16,14,26,14,16,40,30,30]), sheetName(R().name));
   }
   const hs = [['School','Region',...rl.map(r => r.name),'Reports sent']];
@@ -940,7 +963,7 @@ function exportXlsx(){
 $('tplBtn').onclick = () => {
   const X = XL(); if(!X) return; const wb = X.utils.book_new();
   X.utils.book_append_sheet(wb, sheet(X, [['School','City','Region','Principal','Email','Phone','Round','Planned date','Sent on','Report link','Sent by','Remarks']], [38,16,16,22,28,16,20,14,14,40,16,30]), 'Schools');
-  X.utils.book_append_sheet(wb, sheet(X, [['How to fill this in'],['Only School is required. One school per row, in priority order.'],['Region: country or state, e.g. UAE, Saudi Arabia, Kerala, Tamil Nadu.'],['Round: the round name as shown in the tracker. Leave blank for the active round.'],['Planned date: the day to send. Sent on: fill only if the report has already gone. Dates as 2026-12-07 or 7/12/2026.']], [100]), 'How to');
+  X.utils.book_append_sheet(wb, sheet(X, [['How to fill this in'],['Only School is required. One school per row, in priority order.'],['Region: country or state, e.g. UAE, Saudi Arabia, Kerala, Tamil Nadu.'],['Round: the report name as shown in the tracker (e.g. Sep–Nov 2026 report). Leave blank for the current report.'],['Planned date: the day to send. Sent on: fill only if the report has already gone. Dates as 2026-12-07 or 7/12/2026.']], [100]), 'How to');
   X.writeFile(wb, 'EduBrisk-import-template.xlsx');
 };
 
@@ -968,7 +991,7 @@ function buildImport(rows){
     if(so || pd || rm){ const rid = toRound(g('round'));
       if(!rid) what.push(norm(g('round')) ? `round "${norm(g('round'))}" not found` : 'no active round – dates skipped');
       else {
-        if(so){ if(reports[rid]?.[id]) what.push('already sent – kept'); else { out.upd[`reports/${rid}/${id}`] = { sentOn:so, link:norm(g('link')) || rounds[rid].link || '', sentBy:norm(g('sentBy')), recordedBy:user.email, ts:Date.now() }; out.nRep++; what.push(`sent ${short(so)}`); } }
+        if(so){ if(reports[rid]?.[id]) what.push('already sent – kept'); else { out.upd[`reports/${rid}/${id}`] = { sentOn:so, link:norm(g('link')), sentBy:norm(g('sentBy')), recordedBy:user.email, ts:Date.now() }; out.nRep++; what.push(`sent ${short(so)}`); } }
         if(pd){ out.upd[`plans/${rid}/${id}/date`] = pd; out.upd[`plans/${rid}/${id}/pinned`] = true; out.nPlan++; what.push(`planned ${short(pd)}`); }
         if(rm) out.upd[`plans/${rid}/${id}/remark`] = rm;
       } }
