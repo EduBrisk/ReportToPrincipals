@@ -133,6 +133,7 @@ td.act{text-align:right;white-space:nowrap}
 .admin{display:grid;gap:16px}
 .admin .card{box-shadow:none}
 .ok{color:var(--sent);font-weight:700}
+.gtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:light-dark(#e8e6ff,#2a2850);color:light-dark(#3a35a8,#b7b3ff);vertical-align:middle}
 /* dialogs */
 dialog{border:0;border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(560px,94vw);box-shadow:0 30px 80px -20px #00000066}
 dialog.wide{width:min(820px,96vw)}
@@ -149,7 +150,25 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 .preview{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;font-size:14px}
 .preview td,.preview th{padding:7px 10px}
 .sum{display:flex;flex-wrap:wrap;gap:8px}
-.gate{max-width:560px;margin:14vh auto;padding:0 16px}
+.gate{min-height:100vh;display:grid;place-items:center;padding:20px}
+.gwrap{width:min(1000px,100%);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 40px 90px -40px #0005}
+.gart{background:#17191e;color:#f3f1ec;padding:clamp(28px,4vw,48px);display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.gart::after{content:"";position:absolute;right:-90px;bottom:-90px;width:280px;height:280px;border-radius:50%;border:44px solid #e0482d2b}
+.gbrand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:17px}.gbrand small{display:block;font-weight:500;font-size:12px;color:#b9b5ad}
+.gart h1{font-size:clamp(30px,4vw,46px);line-height:1.05;font-weight:800;margin-top:10px}
+.gart p{color:#c9c6bf;margin:0;max-width:34em}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:auto;position:relative;z-index:1}
+.mini span{font-size:11px;color:#8d8a84;font-weight:700;padding-left:4px}
+.mini i{font-style:normal;min-height:54px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff14;padding:5px;display:flex;align-items:flex-end}
+.mini i.off{background:transparent;border-style:dashed}
+.mini i b{font-size:10px;font-weight:700;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.mini i.sent b{background:#16372f;color:#4fd0aa}.mini i.plan b{background:#ffffff1c;color:#ecebe7}
+.gcard{padding:clamp(28px,4vw,48px);display:flex;flex-direction:column;justify-content:center;gap:16px}
+.gcard h2{font-size:28px}
+.gbtns{display:grid;gap:10px}
+.gbtn{min-height:52px;font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:12px;gap:12px;width:100%}
+.gbtn:hover{border-color:var(--ink)}
+@media(max-width:760px){.gwrap{grid-template-columns:minmax(0,1fr)}.mini{display:none}}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-weight:600;max-width:92vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .ro .adm{display:none!important}
@@ -178,11 +197,23 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 </svg>
 
 <div class="gate" id="gate">
-  <div class="slip">
-    <div class="eyebrow"><span class="mark" style="width:30px;height:30px">EB</span> EduBrisk</div>
-    <div class="big">Reports to principals</div>
-    <p class="info" id="gateMsg">Sign in with your EduBrisk Google account to continue.</p>
-    <div class="row" id="gateBtns"><button class="pri" id="signIn" type="button">Sign in with Google</button></div>
+  <div class="gwrap">
+    <section class="gart">
+      <div class="gbrand"><span class="mark">EB</span><div>EduBrisk<small>Reports to principals</small></div></div>
+      <h1>Every school's report, sent on time.</h1>
+      <p>Plan each three-month report, send two schools a day, and keep one record the whole team can see.</p>
+      <div class="mini" aria-hidden="true">
+        <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+        <i></i><i></i><i></i><i class="sent"><b>✓ Chinmaya Vidyalaya</b></i><i class="plan"><b>Taylor Road</b></i><i class="plan"><b>Avadi</b></i><i class="off"></i>
+        <i class="plan"><b>Global Public</b></i><i class="plan"><b>Assisi</b></i><i class="plan"><b>Aura</b></i><i class="plan"><b>TCIS</b></i><i class="plan"><b>Guru Nanak</b></i><i class="plan"><b>Sree Jayendra</b></i><i class="off"></i>
+      </div>
+    </section>
+    <section class="gcard">
+      <h2>Sign in</h2>
+      <p class="meta" id="gateMsg" style="font-size:15px">Checking your sign-in…</p>
+      <div class="gbtns" id="gateBtns"></div>
+      <p class="meta">Use your EduBrisk Google account. Only people on the team list can open the tracker.</p>
+    </section>
   </div>
 </div>
 
@@ -310,10 +341,10 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 
 <dialog id="planDlg"><form class="dlg" id="planForm">
   <h2>Plan the round</h2>
-  <p class="meta" style="margin:-6px 0 0">Gives every school that hasn't been sent the report a date, in priority order, Monday to Saturday.</p>
+  <p class="meta" style="margin:-6px 0 0">Gives every school still to send a date – in priority order, schools of the same group together, Monday to Saturday.</p>
   <div class="g2"><label class="field">Start from<input id="plStart" type="date" required></label><label class="field">Schools per day<input id="plPer" type="number" min="1" max="10" required></label></div>
   <label class="field">Days to skip (optional)<input id="plSkip" placeholder="e.g. 25 Dec, 2027-01-01"></label>
-  <label class="check"><input type="checkbox" id="plKeep" checked> Keep dates we set by hand (from the start date on)</label>
+  <label class="check"><input type="checkbox" id="plKeep" checked> Keep dates set by hand or imported (from the start date on)</label>
   <p class="callout" id="plPrev"></p>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Plan dates</button></div>
 </form></dialog>
@@ -322,15 +353,17 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
   <h2 id="sTitle">Add school</h2>
   <label class="field">School name<input id="sName" required></label>
   <div class="g2"><label class="field">City<input id="sCity"></label><label class="field">Region / country<input id="sRegion" list="regionList"></label></div>
+  <label class="field">School group (schools in a group are planned together)<input id="sGroup" list="groupList" placeholder="e.g. Chinmaya, TCIS, Guru Nanak"></label>
   <div class="g2"><label class="field">Principal<input id="sPrin"></label><label class="field">Phone<input id="sPhone"></label></div>
   <label class="field">Principal's email<input id="sEmail" type="email"></label>
-  <datalist id="regionList"></datalist>
+  <datalist id="regionList"></datalist><datalist id="groupList"></datalist>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
 </form></dialog>
 
 <dialog id="idlg" class="wide"><div class="dlg">
   <h2>Import from Excel or CSV</h2>
-  <p class="meta" style="margin:0">Columns are matched by heading: <b>School</b>, City, Region, Principal, Email, Phone. Optional: <b>Round</b> (report name; blank = current report), <b>Planned date</b>, <b>Sent on</b>, Report link, Sent by, Remarks. Schools already listed are matched by name and only their empty fields are filled.</p>
+  <p class="meta" style="margin:0">Columns are matched by heading: <b>School</b>, City, Region, Principal, Email, Phone. Optional: <b>Round</b> (report name; blank = current report), <b>Planned date</b>, <b>Sent on</b>, Report link, Sent by, Remarks. Optional: <b>Group</b> (e.g. Chinmaya) – schools in a group are planned together. Schools already listed are matched by name and only their empty fields are filled.</p>
+  <label class="check"><input type="checkbox" id="iOrder" checked> Use this file's row order as the priority order</label>
   <label class="drop" id="drop"><input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden><b>Choose a file</b> or drop it here</label>
   <details><summary class="meta" style="cursor:pointer">…or paste rows copied from Excel</summary><textarea id="iPaste" placeholder="Paste with the heading row. Without headings, each line is taken as a school name." style="margin-top:8px"></textarea><button type="button" id="iParse" class="sm" style="margin-top:8px">Preview pasted rows</button></details>
   <div id="iPrev"></div>
@@ -402,6 +435,7 @@ const rep = (rid = RID()) => reports[rid] || {};
 const pl = (rid = RID()) => plans[rid] || {};
 const regionOf = s => norm(s.region) || 'Region not set';
 const place = s => [s.city, norm(s.region)].filter(Boolean).join(', ');
+const gtag = s => norm(s.group) ? ` <span class="gtag">${esc(norm(s.group))} group</span>` : '';
 const cfg = () => ({ remAt: settings.remAt || '09:30' });
 function stOf(s, rid = RID()){
   const r = rep(rid)[s.id], p = pl(rid)[s.id];
@@ -417,10 +451,11 @@ function lastBefore(sid, rid = RID()){
 const ST_LABEL = { sent:'Sent', late:'Past date', today:'Today', planned:'Planned', none:'No date' };
 
 /* ---------- auth & roles ---------- */
+const GBTN = `<button class="gbtn" id="signIn" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>`;
 function gate(msg, btns){ $('app').hidden = true; $('gate').hidden = false; $('gateMsg').textContent = msg; $('gateBtns').innerHTML = btns; }
 $('gate').addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b) return;
-  if(b.id === 'signIn'){ try{ await signInWithPopup(auth, new GoogleAuthProvider()); }catch(x){ $('gateMsg').textContent = `Sign-in failed: ${x.message}`; } }
+  if(b.id === 'signIn'){ try{ $('gateMsg').textContent = 'Opening Google sign-in…'; await signInWithPopup(auth, new GoogleAuthProvider()); }catch(x){ $('gateMsg').textContent = x.code === 'auth/popup-closed-by-user' ? 'Sign-in was closed. Try again when ready.' : `Sign-in didn't work: ${x.message}`; } }
   if(b.id === 'signOut2') signOut(auth);
   if(b.id === 'claim'){
     try{ await set(ref(db,`members/${keyEmail(user.email)}`), { email:user.email.toLowerCase(), name:user.displayName||'', role:'admin', addedBy:'first setup', ts:Date.now() }); location.reload(); }
@@ -431,12 +466,12 @@ $('signOut').onclick = () => { ss.del('prt_gtok'); signOut(auth); };
 
 onAuthStateChanged(auth, async u => {
   user = u;
-  if(!u){ gate('Sign in with your EduBrisk Google account to continue.', '<button class="pri" id="signIn" type="button">Sign in with Google</button>'); return; }
+  if(!u){ gate('Welcome. Sign in to see today\'s schools and the report plan.', GBTN); return; }
   let me = null;
   try{ me = (await get(ref(db,`members/${keyEmail(u.email)}`))).val(); }catch{}
   if(!me){
-    gate(`${u.email} is not on the team list yet. Ask Arwa or Alvin to add you. If this is the very first sign-in, you can set yourself up as the first admin.`,
-      '<button class="pri" id="claim" type="button">Set me up as first admin</button><button id="signOut2" type="button">Sign out</button>');
+    gate(`${u.email} isn't on the team list yet. Ask Arwa or Alvin to add you under Admin → Team & roles.`,
+      '<button class="gbtn" id="signOut2" type="button">Use a different account</button><button class="sm ghost" id="claim" type="button" style="justify-self:start">First-time setup: make me the first admin</button>');
     return;
   }
   onValue(ref(db,`members/${keyEmail(u.email)}/role`), s => {
@@ -476,12 +511,24 @@ const actBtns = (s, k) => k !== 'sent' ? `<button class="sm pri adm" data-sent="
 
 /* ---------- render ---------- */
 function ready(){ return loaded.s && loaded.r && loaded.ro && loaded.p; }
+let migrated = false;
+async function migrateLegacy(){
+  if(migrated || !isAdmin) return; const aid = activeId(); if(!aid) return; migrated = true;
+  const upd = {}; let n = 0;
+  for(const k of Object.keys(reports)){ if(rounds[k] || k === aid) continue;
+    let all = true;
+    for(const [sid, rp] of Object.entries(reports[k] || {})){ if(!schools[sid]){ all = false; continue; } if(!reports[aid]?.[sid]){ upd[`reports/${aid}/${sid}`] = rp; n++; } }
+    if(all) upd[`reports/${k}`] = null; }
+  if(Object.keys(upd).length){ try{ await update(ref(db), upd); if(n) toast(`Moved ${plural(n,'earlier send')} into ${rounds[aid].name}`); }catch{} }
+}
 function render(){
   if(!ready()) return;
+  migrateLegacy();
   const rl = roundList(), aid = activeId();
-  $('roundSel').innerHTML = rl.length ? rl.slice().reverse().map(r => `<option value="${esc(r.id)}"${r.id === RID() ? ' selected' : ''}>${esc(r.name)}${r.id === aid ? ' (active)' : ''}</option>`).join('') : '<option>No rounds yet</option>';
+  $('roundSel').innerHTML = rl.length ? rl.slice().reverse().map(r => `<option value="${esc(r.id)}"${r.id === RID() ? ' selected' : ''}>${esc(r.name)}${r.id === aid ? ' (current)' : ''}</option>`).join('') : '<option>No report yet</option>';
   $('roundSel').disabled = !rl.length;
   $('regionList').innerHTML = [...new Set(list().map(s => norm(s.region)).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+  $('groupList').innerHTML = [...new Set(list().map(s => norm(s.group)).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
   renderNotices(); renderHero(); renderStats(); renderCal(); renderRoster(); renderHistory(); renderSchools(); renderAdmin(); maybeNotify();
 }
 
@@ -496,7 +543,7 @@ function renderHero(){
   if(!all.length) body = `<div class="big">No schools on the list yet</div><div class="row"><button class="pri adm" data-go="schools">Add schools</button></div>`;
   else if(sent.length === all.length) body = `<div class="big">All ${all.length} schools have their ${esc(periodOf(r))} report</div><p class="info">${isAdmin ? `When the next three months are over, start the next report (${esc(periodOf({ from:ymAdd(r.to||'',1), to:ymAdd(r.to||'',3) }))}).` : 'Arwa or Alvin will start the next report.'}</p><div class="row"><button class="pri adm" data-newround>Start the next report</button></div>`;
   else if(td.length) body = `<div class="big">Send today</div>` + td.map(x => `<div class="todo"><div><div class="tname">${esc(x.s.name)}</div><div class="info">${[place(x.s), x.s.principal || 'Principal not added', x.s.email].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('')}</div>${x.p.remark ? `<div class="rmk">${esc(x.p.remark)}</div>` : ''}</div><div class="row">${actBtns(x.s, x.k)}</div></div>`).join('');
-  else if(nxt.length) body = `<div class="big">Nothing planned for today</div><p class="info">Next: <b style="color:#fff">&nbsp;${esc(nxt[0].s.name)}</b>&nbsp;on ${esc(dayL(nxt[0].p.date))}</p>`;
+  else if(nxt.length) body = `<div class="big">Nothing planned for today</div><p class="info"><span>Next: <b style="color:#fff">${esc(nxt[0].s.name)}</b> on ${esc(dayL(nxt[0].p.date))}</span></p>`;
   else body = `<div class="big">No dates planned yet</div><p class="info">${isAdmin ? 'Plan the dates to give each school a day – two a day, Monday to Saturday.' : 'Arwa or Alvin will plan the dates.'}</p><div class="row"><button class="pri adm" data-plan>Plan the dates</button></div>`;
   const foot = [];
   if(late.length) foot.push(`<span><b style="color:#ffb3a3">${plural(late.length,'school')}</b> past the planned date: ${esc(late.slice(0,3).map(x => x.s.name).join(', '))}${late.length > 3 ? ` +${late.length-3}` : ''}</span><button class="sm adm" data-plan>Reschedule</button>`);
@@ -523,8 +570,9 @@ function renderStats(){
 }
 
 function calItems(){
-  const m = {}, rid = RID(); if(!rid) return m;
-  active().forEach(s => { const x = stOf(s, rid); const d = x.k === 'sent' ? x.r.sentOn : x.p?.date; if(d) (m[d] ??= []).push({ s, k:x.k, x }); });
+  const m = {}, rid = RID();
+  for(const [k, by] of Object.entries(reports)) for(const [sid, rp] of Object.entries(by || {})){ const s = schools[sid] ? { id:sid, ...schools[sid] } : null; if(s && rp?.sentOn) (m[rp.sentOn] ??= []).push({ s, k:'sent', x:{ k:'sent', r:rp, p:(plans[k] || {})[sid] }, rid:k }); }
+  if(rid) active().forEach(s => { const x = stOf(s, rid); if(x.k !== 'sent' && x.p?.date) (m[x.p.date] ??= []).push({ s, k:x.k, x, rid }); });
   return m;
 }
 function renderCal(){
@@ -538,8 +586,10 @@ function renderCal(){
       <span class="dn">${d.getDate()}${its.length ? `<em>${its.length}</em>` : ''}</span><span class="chips">${its.slice(0,3).map(x => `<span class="chip ${x.k}" title="${esc((x.k === 'sent' ? 'Sent: ' : '') + x.s.name)}">${x.k === 'sent' ? '✓ ' : ''}${esc(x.s.name)}</span>`).join('')}</span>${its.length > 3 ? `<span class="more">+${its.length-3} more</span>` : ''}</button>`);
   }
   $('cal').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => `<div class="dow">${d}</div>`).join('') + cells.join('');
-  const its = items[selDay] || [];
-  $('dayPanel').innerHTML = `<b>${esc(dayL(selDay))}</b>` + (its.length ? its.map(x => `<div class="drow"><div><button class="link" data-detail="${esc(x.s.id)}">${esc(x.s.name)}</button> <span class="st ${x.k}">${x.k === 'sent' ? `Sent ${esc(short(x.x.r.sentOn))}` : ST_LABEL[x.k]}</span><div class="meta">${esc([place(x.s), x.s.principal, x.x.p?.remark].filter(Boolean).join(' · '))}</div></div><div class="row">${x.k === 'sent' ? (x.x.r.link ? `<a class="btn sm" href="${esc(x.x.r.link)}" target="_blank" rel="noopener">Open report</a>` : '') : actBtns(x.s, x.k)}</div></div>`).join('') : '<span class="meta">No schools on this day.</span>');
+  const its = items[selDay] || [], any = Object.keys(items).length;
+  $('dayPanel').innerHTML = `<b>${esc(dayL(selDay))}</b>` + (its.length ? its.map(x => `<div class="drow"><div><button class="link" data-detail="${esc(x.s.id)}">${esc(x.s.name)}</button> <span class="st ${x.k}">${x.k === 'sent' ? `✓ Sent${x.rid !== RID() ? ' · ' + esc(periodOf(rounds[x.rid])) : ''}` : ST_LABEL[x.k]}</span><div class="meta">${esc([place(x.s), x.s.principal, x.x.p?.remark].filter(Boolean).join(' · '))}</div></div>
+    <div class="row">${x.k === 'sent' ? (x.x.r.link ? `<a class="btn sm" href="${esc(x.x.r.link)}" target="_blank" rel="noopener">Open report</a>` : '') : `${isAdmin ? `<label class="meta row" style="gap:6px">Move to <input type="date" class="dinp" data-pdate="${esc(x.s.id)}" value="${esc(x.x.p?.date || '')}"></label>` : ''}${actBtns(x.s, x.k)}`}</div></div>`).join('')
+    : `<span class="meta">${any ? 'No schools on this day.' : (RID() ? (isAdmin ? 'Nothing planned or sent yet. Use "Plan the dates" above to fill the calendar.' : 'Nothing planned or sent yet.') : 'Start a report to see it on the calendar.')}</span>`);
   const g = settings.gcalId;
   $('gState').innerHTML = g ? `<span class="ok">✓</span> On Google Calendar${settings.gcalName ? ` (${esc(settings.gcalName)})` : ''}` : (isAdmin ? '<button class="link" style="font-size:13px" data-go="admin">Connect Google Calendar</button>' : '');
 }
@@ -561,7 +611,7 @@ function renderRoster(){
     const remark = isAdmin ? `<input class="rinp" data-remark="${esc(s.id)}" value="${esc(p.remark || '')}" placeholder="Add remark" aria-label="Remarks">` : esc(p.remark || '');
     const stt = x.k === 'sent' ? `<span class="st sent"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg>Sent ${esc(short(x.r.sentOn))}</span>` : `<span class="st ${x.k}">${ST_LABEL[x.k]}</span>`;
     const act = x.k === 'sent' ? `${x.r.link ? `<a class="btn sm" href="${esc(x.r.link)}" target="_blank" rel="noopener">Open report</a> ` : ''}<button class="sm adm" data-sent="${esc(s.id)}">Edit</button> <button class="sm adm" data-undo="${esc(s.id)}">Undo</button>` : actBtns(s, x.k);
-    return `<tr class="${x.k === 'today' ? 'hl' : ''}"><td class="n">${all.indexOf(s)+1}</td><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(place(s))}</div></td><td>${date}</td><td>${stt}</td><td>${remark}</td>
+    return `<tr class="${x.k === 'today' ? 'hl' : ''}"><td class="n">${all.indexOf(s)+1}</td><td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button><div class="meta">${esc(place(s))}${gtag(s)}</div></td><td>${date}</td><td>${stt}</td><td>${remark}</td>
       <td>${last ? `${last.link ? `<a href="${esc(last.link)}" target="_blank" rel="noopener">${esc(periodOf(rounds[last.rid]))}</a>` : esc(periodOf(rounds[last.rid]))}<div class="meta">sent ${esc(nice(last.sentOn))}</div>` : '<span class="meta">None yet</span>'}</td><td class="act">${act}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
@@ -584,7 +634,7 @@ function renderSchools(){
   $('sTable').innerHTML = !all.length ? `<p class="empty">No schools yet. ${isAdmin ? 'Use Import to load your Excel list.' : ''}</p>` :
   `<table class="stack"><thead><tr><th>#</th><th>School</th><th>Region</th><th>Principal</th><th>Contact</th><th class="adm"></th></tr></thead><tbody>${rows.map(s => `<tr>
     <td class="n">${all.indexOf(s)+1}</td>
-    <td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button>${s.active === false ? ' <span class="st off">Paused</span>' : ''}<div class="meta">${esc(s.city)}</div></td>
+    <td><button class="link" data-detail="${esc(s.id)}">${esc(s.name)}</button>${s.active === false ? ' <span class="st off">Paused</span>' : ''}<div class="meta">${esc(s.city)}${gtag(s)}</div></td>
     <td>${esc(norm(s.region)) || '<span class="meta">Not set</span>'}</td>
     <td>${esc(s.principal) || '<span class="meta">Not added</span>'}</td>
     <td>${esc(s.email)}${s.phone ? `<div class="meta">${esc(s.phone)}</div>` : ''}</td>
@@ -645,7 +695,7 @@ function noticeHTML(x){
 function renderNotices(){
   const rs = reminders();
   $('bellN').hidden = !rs.length; $('bellN').textContent = rs.length;
-  $('notices').innerHTML = rs.filter(x => !x.today && x.act !== 'gconnect').map(noticeHTML).join('');
+  $('notices').innerHTML = rs.filter(x => !x.today).map(noticeHTML).join('');
   if($('rdlg').open) $('rList').innerHTML = rs.length ? rs.map(noticeHTML).join('') : '<p class="meta">Nothing needs attention right now.</p>';
 }
 function maybeNotify(){
@@ -666,7 +716,9 @@ function parseSkips(txt){
 }
 function buildDates(){
   const rid = RID(), startD = $('plStart').value, per = Math.max(1, +$('plPer').value || 2), keep = $('plKeep').checked, skip = parseSkips($('plSkip').value);
-  const todo = active().filter(s => !rep(rid)[s.id]), used = {}, out = {};
+  const pend = active().filter(s => !rep(rid)[s.id]), seen = new Set(), todo = [], used = {}, out = {};
+  for(const s of pend){ if(seen.has(s.id)) continue; const g = norm(s.group).toLowerCase();
+    const grp = g ? pend.filter(x => norm(x.group).toLowerCase() === g) : [s]; grp.forEach(x => { if(!seen.has(x.id)){ seen.add(x.id); todo.push(x); } }); }
   if(keep) todo.forEach(s => { const p = pl(rid)[s.id]; if(p?.pinned && p.date >= startD){ out[s.id] = { date:p.date, pinned:true }; used[p.date] = (used[p.date] || 0) + 1; } });
   let d = startD;
   const ok = x => pdate(x).getDay() !== 0 && !skip.has(x);
@@ -858,14 +910,14 @@ $('roundForm').onsubmit = async e => {
 function openSchool(id){
   const s = id ? schools[id] : {};
   $('sTitle').textContent = id ? 'Edit school' : 'Add school'; $('schoolForm').dataset.id = id || '';
-  $('sName').value = s.name || ''; $('sCity').value = s.city || ''; $('sRegion').value = s.region || '';
+  $('sName').value = s.name || ''; $('sCity').value = s.city || ''; $('sRegion').value = s.region || ''; $('sGroup').value = s.group || '';
   $('sPrin').value = s.principal || ''; $('sPhone').value = s.phone || ''; $('sEmail').value = s.email || '';
   closeAll(); $('sdlg').showModal();
 }
 const maxOrder = () => list().reduce((m,s) => Math.max(m, s.order ?? 0), -1);
 $('schoolForm').onsubmit = async e => {
   e.preventDefault(); const id = e.target.dataset.id;
-  const v = { name:norm($('sName').value), city:norm($('sCity').value), region:norm($('sRegion').value), principal:norm($('sPrin').value), phone:norm($('sPhone').value), email:$('sEmail').value.trim() };
+  const v = { name:norm($('sName').value), city:norm($('sCity').value), region:norm($('sRegion').value), group:norm($('sGroup').value), principal:norm($('sPrin').value), phone:norm($('sPhone').value), email:$('sEmail').value.trim() };
   try{ id ? await update(ref(db,`schools/${id}`), v) : await push(ref(db,'schools'), { ...v, order:maxOrder()+1, active:true, createdAt:Date.now() }); }catch(x){ return denied(x); }
   $('sdlg').close(); toast(id ? 'School updated' : 'School added');
 };
@@ -946,11 +998,11 @@ function exportXlsx(){
   const X = XL(); if(!X) return;
   const wb = X.utils.book_new(), all = active(), rid = RID(), rl = roundList();
   if(rid){
-    const rs = [['Priority','School','City','Region','Principal','Email','Phone','Planned date','Status','Sent on','Sent by','Report link','Remarks','Previous report']];
+    const rs = [['Priority','School','City','Region','Group','Principal','Email','Phone','Planned date','Status','Sent on','Sent by','Report link','Remarks','Previous report']];
     all.forEach((s,i) => { const x = stOf(s, rid), last = lastBefore(s.id, rid);
-      rs.push([i+1, s.name, s.city||'', norm(s.region), s.principal||'', s.email||'', s.phone||'', x.p?.date ? nice(x.p.date) : '', x.k === 'sent' ? 'Sent' : x.k === 'none' ? 'Not sent – no date' : x.k === 'late' ? 'Not sent – past planned date' : 'Not sent', x.r ? nice(x.r.sentOn) : '', x.r?.sentBy || '', x.r?.link || '', x.p?.remark || x.r?.notes || '', last ? `${rounds[last.rid]?.name || ''} – ${nice(last.sentOn)}` : '']); });
+      rs.push([i+1, s.name, s.city||'', norm(s.region), norm(s.group), s.principal||'', s.email||'', s.phone||'', x.p?.date ? nice(x.p.date) : '', x.k === 'sent' ? 'Sent' : x.k === 'none' ? 'Not sent – no date' : x.k === 'late' ? 'Not sent – past planned date' : 'Not sent', x.r ? nice(x.r.sentOn) : '', x.r?.sentBy || '', x.r?.link || '', x.p?.remark || x.r?.notes || '', last ? `${rounds[last.rid]?.name || ''} – ${nice(last.sentOn)}` : '']); });
     rs.push([], ['', `${R().name} (covers ${periodOf(R())}): ${all.filter(s => rep(rid)[s.id]).length} of ${all.length} sent`, `Exported ${nice(today())}`]);
-    X.utils.book_append_sheet(wb, sheet(X, rs, [8,38,16,16,22,28,16,14,26,14,16,40,30,30]), sheetName(R().name));
+    X.utils.book_append_sheet(wb, sheet(X, rs, [8,38,16,16,14,22,28,16,14,26,14,16,40,30,30]), sheetName(R().name));
   }
   const hs = [['School','Region',...rl.map(r => r.name),'Reports sent']];
   all.forEach(s => { let n = 0; hs.push([s.name, norm(s.region), ...rl.map(r => { const rp = reports[r.id]?.[s.id]; if(rp){ n++; return `Sent ${nice(rp.sentOn)}`; } const p = plans[r.id]?.[s.id]; return r.id === activeId() && p?.date ? `Planned ${nice(p.date)}` : 'Not sent'; }), n]); });
@@ -962,13 +1014,13 @@ function exportXlsx(){
 }
 $('tplBtn').onclick = () => {
   const X = XL(); if(!X) return; const wb = X.utils.book_new();
-  X.utils.book_append_sheet(wb, sheet(X, [['School','City','Region','Principal','Email','Phone','Round','Planned date','Sent on','Report link','Sent by','Remarks']], [38,16,16,22,28,16,20,14,14,40,16,30]), 'Schools');
+  X.utils.book_append_sheet(wb, sheet(X, [['School','City','Region','Group','Principal','Email','Phone','Round','Planned date','Sent on','Report link','Sent by','Remarks']], [38,16,16,14,22,28,16,20,14,14,40,16,30]), 'Schools');
   X.utils.book_append_sheet(wb, sheet(X, [['How to fill this in'],['Only School is required. One school per row, in priority order.'],['Region: country or state, e.g. UAE, Saudi Arabia, Kerala, Tamil Nadu.'],['Round: the report name as shown in the tracker (e.g. Sep–Nov 2026 report). Leave blank for the current report.'],['Planned date: the day to send. Sent on: fill only if the report has already gone. Dates as 2026-12-07 or 7/12/2026.']], [100]), 'How to');
   X.writeFile(wb, 'EduBrisk-import-template.xlsx');
 };
 
 /* ---------- import ---------- */
-const COLS = [['sentBy',/sent\s*by/i],['sentOn',/sent\s*on/i],['planned',/plan/i],['round',/round|quarter/i],['email',/e-?mail/i],['link',/link|url|report/i],['principal',/principal/i],['phone',/phone|mobile|contact/i],['city',/city|location|place/i],['region',/region|country|state|emirate/i],['remark',/remark|note|comment/i],['name',/school|^name/i]];
+const COLS = [['sentBy',/sent\s*by/i],['sentOn',/sent\s*on/i],['planned',/plan/i],['round',/round|quarter/i],['email',/e-?mail/i],['link',/link|url|report/i],['principal',/principal/i],['phone',/phone|mobile|contact/i],['city',/city|location|place/i],['region',/region|country|state|emirate/i],['remark',/remark|note|comment/i],['group',/group|chain|management/i],['name',/school|^name/i]];
 function mapHeader(row){ const m = {}; row.forEach((h,i) => { const c = COLS.find(([k,re]) => re.test(String(h)) && m[k] === undefined); if(c) m[c[0]] = i; }); return m.name !== undefined ? m : null; }
 function toYmd(v){ if(v instanceof Date && !isNaN(v)) return ymd(v); const s = norm(v); if(!s) return ''; if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(s); if(m){ const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
@@ -977,16 +1029,19 @@ function toRound(v){ const s = norm(v).toLowerCase(); if(!s) return activeId(); 
 function buildImport(rows){
   rows = rows.filter(r => r.some(c => norm(c))); if(!rows.length) return null;
   let map = mapHeader(rows[0]), data = rows; if(map) data = rows.slice(1); else map = { name:0 };
-  const byName = new Map(list().map(s => [nkey(s.name), s.id]));
+  const byName = new Map(list().map(s => [nkey(s.name), s.id])), alt = new Map(), seq = [];
+  list().forEach(s => { const k = nkey(s.name).split(',')[0]; alt.set(k, alt.has(k) ? null : s.id); });
+  const find = n => byName.get(nkey(n)) || alt.get(nkey(n)) || alt.get(nkey(n).split(',')[0]) || null;
   const out = { upd:{}, nAdd:0, nFill:0, nRep:0, nPlan:0, nSkip:0, preview:[] }; let o = maxOrder();
   for(const r of data){
     const g = k => map[k] === undefined ? '' : r[map[k]], name = norm(g('name'));
     if(!name){ out.nSkip++; continue; }
-    const v = { city:norm(g('city')), region:norm(g('region')), principal:norm(g('principal')), email:norm(g('email')), phone:norm(g('phone')) };
-    let id = byName.get(nkey(name)), what = [];
+    const v = { city:norm(g('city')), region:norm(g('region')), group:norm(g('group')), principal:norm(g('principal')), email:norm(g('email')), phone:norm(g('phone')) };
+    let id = find(name), what = [];
     if(!id){ id = push(ref(db,'schools')).key; byName.set(nkey(name), id); out.upd[`schools/${id}`] = { name, ...v, order:++o, active:true, createdAt:Date.now() }; out.nAdd++; what.push('New school'); }
     else if(out.upd[`schools/${id}`]) what.push('Repeated row');
     else { const s = schools[id] || {}; let f = 0; for(const [k,val] of Object.entries(v)) if(val && !norm(s[k])){ out.upd[`schools/${id}/${k}`] = val; f++; } if(f){ out.nFill++; what.push('Already listed – fills blanks'); } else what.push('Already listed'); }
+    if(!seq.includes(id)) seq.push(id);
     const so = toYmd(g('sentOn')), pd = toYmd(g('planned')), rm = norm(g('remark'));
     if(so || pd || rm){ const rid = toRound(g('round'));
       if(!rid) what.push(norm(g('round')) ? `round "${norm(g('round'))}" not found` : 'no active round – dates skipped');
@@ -997,6 +1052,9 @@ function buildImport(rows){
       } }
     out.preview.push([name, place(v), what.join(' · ')]);
   }
+  if($('iOrder').checked && seq.length){ const rest = list().filter(s => !seq.includes(s.id));
+    seq.forEach((id, i) => { if(out.upd[`schools/${id}`]) out.upd[`schools/${id}`].order = i; else out.upd[`schools/${id}/order`] = i; });
+    rest.forEach((s, j) => { out.upd[`schools/${s.id}/order`] = seq.length + j; }); }
   return out;
 }
 function showImport(p){
@@ -1008,7 +1066,7 @@ function showImport(p){
 async function readFile(f){
   const X = XL(); if(!X || !f) return;
   try{ const wb = X.read(await f.arrayBuffer(), { cellDates:true }); const nm = wb.SheetNames.includes('All reports') && !wb.SheetNames.includes('Schools') ? 'All reports' : wb.SheetNames[0];
-    showImport(buildImport(X.utils.sheet_to_json(wb.Sheets[nm], { header:1, raw:true, defval:'' }))); }
+    const rows = X.utils.sheet_to_json(wb.Sheets[nm], { header:1, raw:true, defval:'' }); const p = buildImport(rows); if(p) p.src = rows; showImport(p); }
   catch(x){ $('iPrev').innerHTML = `<p class="meta">Couldn't read that file: ${esc(x.message)}</p>`; }
 }
 $('openImport').onclick = () => { imp = null; $('iFile').value = ''; $('iPaste').value = ''; $('iPrev').innerHTML = ''; $('iGo').disabled = true; $('idlg').showModal(); };
@@ -1017,7 +1075,8 @@ const drop = $('drop');
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('on'));
 drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); readFile(e.dataTransfer.files[0]); });
-$('iParse').onclick = () => showImport(buildImport($('iPaste').value.split(/\r?\n/).map(l => l.includes('\t') ? l.split('\t') : [l])));
+$('iOrder').onchange = () => { if(imp?.src) showImport(buildImport(imp.src)); };
+$('iParse').onclick = () => { const rows = $('iPaste').value.split(/\r?\n/).map(l => l.includes('\t') ? l.split('\t') : [l]); const p = buildImport(rows); if(p) p.src = rows; showImport(p); };
 $('iGo').onclick = async () => {
   if(!imp) return;
   try{ await update(ref(db), imp.upd); }catch(x){ return denied(x); }
