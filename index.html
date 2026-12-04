@@ -341,10 +341,10 @@ dialog::backdrop{background:#0d0e1199;backdrop-filter:blur(2px)}
 
 <dialog id="planDlg"><form class="dlg" id="planForm">
   <h2>Plan the round</h2>
-  <p class="meta" style="margin:-6px 0 0">Gives every school still to send a date – in priority order, schools of the same group together, Monday to Saturday.</p>
+  <p class="meta" style="margin:-6px 0 0">Gives every school still to send a date in priority order (as on the Schools tab), Monday to Saturday. Changing the priority later re-plans on its own.</p>
   <div class="g2"><label class="field">Start from<input id="plStart" type="date" required></label><label class="field">Schools per day<input id="plPer" type="number" min="1" max="10" required></label></div>
   <label class="field">Days to skip (optional)<input id="plSkip" placeholder="e.g. 25 Dec, 2027-01-01"></label>
-  <label class="check"><input type="checkbox" id="plKeep" checked> Keep dates set by hand or imported (from the start date on)</label>
+  <label class="check"><input type="checkbox" id="plKeep" checked> Keep dates changed by hand (from the start date on)</label>
   <p class="callout" id="plPrev"></p>
   <div class="row" style="justify-content:flex-end"><button type="button" data-close>Cancel</button><button class="pri" type="submit">Plan dates</button></div>
 </form></dialog>
@@ -416,7 +416,7 @@ const today = () => ymd(new Date());
 const norm = s => String(s ?? '').replace(/["\t\u00a0]/g,' ').replace(/\s+/g,' ').trim();
 const nkey = s => norm(s).toLowerCase().replace(/\s*-\s*/g,'-').replace(/\s*,\s*/g,',');
 const keyEmail = e => String(e||'').trim().toLowerCase().replaceAll('.', ',');
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w, pl) => `${n} ${n === 1 ? w : (pl || w + 's')}`;
 const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('on'),2800); };
 const ROLE = { admin:'Admin', member:'EB Team Member' };
 const DEFAULT_TPL = "Dear {principal},\n\nGreetings from EduBrisk!\n\nPlease find the EduBrisk report for {school} covering {period} at the link below:\n{link}\n\nWe would be glad to walk you through it at your convenience.\n\nWarm regards,\nTeam EduBrisk";
@@ -592,7 +592,7 @@ function renderCal(){
     <div class="row">${x.k === 'sent' ? (x.x.r.link ? `<a class="btn sm" href="${esc(x.x.r.link)}" target="_blank" rel="noopener">Open report</a>` : '') : `${isAdmin ? `<label class="meta row" style="gap:6px">Move to <input type="date" class="dinp" data-pdate="${esc(x.s.id)}" value="${esc(x.x.p?.date || '')}"></label>` : ''}${actBtns(x.s, x.k)}`}</div></div>`).join('')
     : `<span class="meta">${any ? 'No schools on this day.' : (RID() ? (isAdmin ? 'Nothing planned or sent yet. Use "Plan the dates" above to fill the calendar.' : 'Nothing planned or sent yet.') : 'Start a report to see it on the calendar.')}</span>`);
   const g = settings.gcalId;
-  $('gState').innerHTML = g ? `<span class="ok">✓</span> On Google Calendar${settings.gcalName ? ` (${esc(settings.gcalName)})` : ''}` : (isAdmin ? '<button class="link" style="font-size:13px" data-go="admin">Connect Google Calendar</button>' : '');
+  $('gState').innerHTML = g ? `<span class="ok">✓</span> On Google Calendar${settings.gcalName ? ` (${esc(settings.gcalName)})` : ''} · <a href="${esc(calAddLink(g))}" target="_blank" rel="noopener">Add to my Google Calendar</a>` : (isAdmin ? '<button class="link" style="font-size:13px" data-go="admin">Connect Google Calendar</button>' : '');
 }
 
 function renderRoster(){
@@ -716,34 +716,39 @@ function parseSkips(txt){
     if(!/\d{4}/.test(p) && ymd(d) < today()) d.setFullYear(y + 1); out.add(ymd(d)); });
   return out;
 }
-function buildDates(){
-  const rid = RID(), startD = $('plStart').value, per = Math.max(1, +$('plPer').value || 2), keep = $('plKeep').checked, skip = parseSkips($('plSkip').value);
-  const pend = active().filter(s => !rep(rid)[s.id] && !pl(rid)[s.id]?.skip), seen = new Set(), todo = [], used = {}, out = {};
-  for(const s of pend){ if(seen.has(s.id)) continue; const g = norm(s.group).toLowerCase();
-    const grp = g ? pend.filter(x => norm(x.group).toLowerCase() === g) : [s]; grp.forEach(x => { if(!seen.has(x.id)){ seen.add(x.id); todo.push(x); } }); }
-  if(keep) todo.forEach(s => { const p = pl(rid)[s.id]; if(p?.pinned && p.date >= startD){ out[s.id] = { date:p.date, pinned:true }; used[p.date] = (used[p.date] || 0) + 1; } });
-  let d = startD;
-  const ok = x => pdate(x).getDay() !== 0 && !skip.has(x);
-  for(const s of todo){ if(out[s.id]) continue;
+function computePlan({ rid, startD, per, skip, keep, orderIds }){
+  let pend = active().filter(s => !rep(rid)[s.id] && !pl(rid)[s.id]?.skip);
+  if(orderIds){ const ix = new Map(orderIds.map((id,i) => [id,i])); pend = pend.sort((a,b) => (ix.get(a.id) ?? 1e9) - (ix.get(b.id) ?? 1e9)); }
+  const used = {}, out = {};
+  if(keep) pend.forEach(s => { const p = pl(rid)[s.id]; if(p?.pinned === 'hand' && p.date >= startD){ out[s.id] = { date:p.date, pinned:'hand' }; used[p.date] = (used[p.date] || 0) + 1; } });
+  let d = startD; const ok = x => pdate(x).getDay() !== 0 && !skip.has(x);
+  for(const s of pend){ if(out[s.id]) continue;
     while(!ok(d) || (used[d] || 0) >= per) d = addDays(d, 1);
     out[s.id] = { date:d, pinned:false }; used[d] = (used[d] || 0) + 1; }
-  return { out, todo, per };
+  return { out, todo:pend, per };
+}
+function buildDates(){ return computePlan({ rid:RID(), startD:$('plStart').value, per:Math.max(1, +$('plPer').value || 2), skip:parseSkips($('plSkip').value), keep:$('plKeep').checked }); }
+async function autoReplan(orderIds){
+  const rid = activeId(), r = rounds[rid]; if(!rid || RID() !== rid) return;
+  const t = today(), { out } = computePlan({ rid, startD: r.start > t ? r.start : t, per: r.perDay || 2, skip: new Set(r.skips || []), keep: true, orderIds });
+  const upd = {}; for(const [sid, v] of Object.entries(out)){ const p = pl(rid)[sid] || {}; if(p.date !== v.date) upd[`plans/${rid}/${sid}/date`] = v.date; if(p.pinned !== v.pinned) upd[`plans/${rid}/${sid}/pinned`] = v.pinned; }
+  if(Object.keys(upd).length){ await update(ref(db), upd); toast('Dates updated to follow the new priority order'); }
 }
 function planPreview(){
   if(!$('plStart').value){ $('plPrev').textContent = 'Choose a start date.'; return; }
   const { out, todo, per } = buildDates(), ds = Object.values(out).map(x => x.date).sort();
-  $('plPrev').innerHTML = todo.length ? `<b>${plural(todo.length,'school')}</b> from <b>${esc(dayL(ds[0]))}</b> to <b>${esc(dayL(ds[ds.length-1]))}</b> – ${per} a day, Monday to Saturday${Object.values(out).some(x => x.pinned) ? ', keeping hand-set dates' : ''}.` : 'Every school already has the report – nothing to plan.';
+  $('plPrev').innerHTML = todo.length ? `<b>${plural(todo.length,'school')}</b> from <b>${esc(dayL(ds[0]))}</b> to <b>${esc(dayL(ds[ds.length-1]))}</b> – ${per} a day, Monday to Saturday${Object.values(out).some(x => x.pinned === 'hand') ? ', keeping dates changed by hand' : ''}.` : 'Every school already has the report – nothing to plan.';
 }
 function openPlan(){
   const r = R(); if(!r) return;
-  const t = today(); $('plStart').value = r.start > t ? r.start : t; $('plPer').value = r.perDay || 2; $('plSkip').value = ''; $('plKeep').checked = true;
+  const t = today(); $('plStart').value = r.start > t ? r.start : t; $('plPer').value = r.perDay || 2; $('plSkip').value = (r.skips || []).map(short).join(', '); $('plKeep').checked = true;
   planPreview(); $('planDlg').showModal();
 }
 ['plStart','plPer','plSkip','plKeep'].forEach(id => $(id).addEventListener('input', planPreview));
 $('planForm').onsubmit = async e => {
   e.preventDefault(); const rid = RID(), { out } = buildDates(), upd = {};
   for(const [sid, v] of Object.entries(out)){ upd[`plans/${rid}/${sid}/date`] = v.date; upd[`plans/${rid}/${sid}/pinned`] = v.pinned; }
-  upd[`rounds/${rid}/perDay`] = Math.max(1, +$('plPer').value || 2);
+  upd[`rounds/${rid}/perDay`] = Math.max(1, +$('plPer').value || 2); upd[`rounds/${rid}/skips`] = [...parseSkips($('plSkip').value)].sort();
   try{ await update(ref(db), upd); }catch(x){ return denied(x); }
   $('planDlg').close(); toast(`Planned ${plural(Object.keys(out).length,'school')}`);
 };
@@ -833,11 +838,27 @@ async function syncNow(manual){
   if(syncAgain){ syncAgain = false; queueSync(); }
 }
 function queueSync(){ if(!isAdmin || !gTok() || !settings.gcalId) return; clearTimeout(syncT); syncT = setTimeout(() => { if(calPending().length) syncNow(false); }, 1500); }
+const CALNAME = 'EduBrisk Principal Reports';
+let gCals = null;
+async function gLoadCals(){ try{ const j = await gfetch('/users/me/calendarList?minAccessRole=writer&maxResults=250'); gCals = (j.items || []).map(c => ({ id:c.id, name:c.summaryOverride || c.summary, role:c.accessRole, primary:!!c.primary })); renderG(); }catch(x){ toast(`Couldn't load your calendars: ${x.message}`); } }
+async function gUseCal(id, name){ await update(ref(db), { 'settings/gcalId':id, 'settings/gcalName':name }); toast(`Using "${name}" – moving the events there`); queueSync(); }
 async function gCreateCal(){
-  try{ const c = await gfetch('/calendars', { method:'POST', body:{ summary:'EduBrisk Principal Reports', timeZone:'Asia/Kolkata', description:'Reports sent and planned for school principals – kept up to date by the EduBrisk tracker.' } });
-    await update(ref(db), { 'settings/gcalId':c.id, 'settings/gcalName':c.summary }); toast('Team calendar created – now share it with the team'); queueSync(); }
-  catch(x){ toast(`Couldn't create the calendar: ${x.message}`); }
+  try{
+    if(!gCals) await gLoadCals();
+    const ex = (gCals || []).find(c => c.name === CALNAME && c.role === 'owner');
+    if(ex) return gUseCal(ex.id, ex.name);
+    const c = await gfetch('/calendars', { method:'POST', body:{ summary:CALNAME, timeZone:'Asia/Kolkata', description:'Reports sent and planned for school principals – kept up to date by the EduBrisk tracker.' } });
+    await gUseCal(c.id, c.summary); gCals = null; gLoadCals();
+  }catch(x){ toast(`Couldn't create the calendar: ${x.message}`); }
 }
+async function gCleanup(){
+  const dups = (gCals || []).filter(c => c.name === CALNAME && c.role === 'owner' && c.id !== settings.gcalId);
+  if(!dups.length) return toast('No extra calendars to remove');
+  if(!await confirmBox(`Delete ${plural(dups.length,'unused "' + CALNAME + '" calendar')} from Google Calendar? The one the tracker uses (${settings.gcalName || 'current'}) is kept.`)) return;
+  let ok = 0; for(const c of dups){ try{ await gfetch(`/calendars/${encodeURIComponent(c.id)}`, { method:'DELETE' }); ok++; }catch{} }
+  toast(`Removed ${plural(ok,'extra calendar')}`); gCals = null; gLoadCals();
+}
+const calAddLink = id => `https://calendar.google.com/calendar/u/0?cid=${btoa(unescape(encodeURIComponent(id))).replace(/=+$/,'')}`;
 async function gShare(){
   const cal = settings.gcalId, me = user.email.toLowerCase(); let ok = 0, fail = 0, last = '';
   for(const m of Object.values(members)){ if(!m.email || m.email === me) continue;
@@ -848,16 +869,21 @@ async function gShare(){
 function renderG(){
   if(!isAdmin) return;
   const tok = gTok(), cal = settings.gcalId, n = calPending().length;
+  const dups = (gCals || []).filter(c => c.name === CALNAME && c.role === 'owner' && c.id !== cal).length;
+  const picker = tok ? (gCals
+      ? `<select id="gPick" aria-label="Calendar to use" style="margin-top:10px"><option value="">Choose a calendar…</option>${gCals.map(c => `<option value="${esc(c.id)}"${c.id === cal ? ' selected' : ''}>${esc(c.name)}${c.primary ? ' (your own)' : ''}${c.id === cal ? ' – in use now' : (c.name === CALNAME ? ' – extra copy' : '')}</option>`).join('')}<option value="__new">+ Create a new "${CALNAME}" calendar</option></select>`
+      : '<div class="row" style="margin-top:10px"><button class="sm pri" data-gload>Choose calendar</button></div>')
+    : '';
   $('gPanel').innerHTML = `
     <div class="g2" style="align-items:start">
-      <div class="callout"><b>1. Connect</b><br>${tok ? `<span class="ok">✓ Connected</span> until ${esc(gUntil())}. After that, one click on Connect (no new permissions needed).` : 'Gives this page permission to manage the team calendar with your EduBrisk Google account.'}<div class="row" style="margin-top:10px">${tok ? '' : '<button class="pri sm" data-gconnect>Connect Google Calendar</button>'}</div></div>
-      <div class="callout"><b>2. Team calendar</b><br>${cal ? `<span class="ok">✓</span> ${esc(settings.gcalName || cal)}` : 'Not set up yet.'}<div class="row" style="margin-top:10px">${cal ? `<button class="sm" data-gshare ${tok ? '' : 'disabled'}>Share with team</button>` : `<button class="sm pri" data-gcreate ${tok ? '' : 'disabled'}>Create team calendar</button>`}</div></div>
-      <div class="callout"><b>3. Sync</b><br>${cal ? (n ? `${plural(n,'update')} waiting` : '<span class="ok">✓ Up to date</span>') : 'Set up the calendar first.'}<div class="row" style="margin-top:10px"><button class="sm" data-gsync ${tok && cal && n && !syncing ? '' : 'disabled'}>${syncing ? 'Syncing…' : 'Sync now'}</button></div></div>
+      <div class="callout"><b>1. Connect</b><br>${tok ? `<span class="ok">✓ Connected</span> until ${esc(gUntil())}. Then one click on Connect again – no new permissions.` : 'Lets this page update Google Calendar with your EduBrisk Google account.'}<div class="row" style="margin-top:10px">${tok ? '' : '<button class="pri sm" data-gconnect>Connect Google Calendar</button>'}</div></div>
+      <div class="callout"><b>2. Calendar to use</b><br>${cal ? `<span class="ok">✓</span> ${esc(settings.gcalName || cal)}` : 'Not chosen yet.'}${picker}
+        ${dups ? `<div class="row" style="margin-top:8px"><button class="sm" data-gcleanup>Delete ${plural(dups,'extra copy','extra copies')}</button></div>` : ''}</div>
+      <div class="callout"><b>3. Sync</b><br>${cal ? (n ? `${plural(n,'update')} waiting` : '<span class="ok">✓ Up to date</span>') : 'Choose a calendar first.'}<div class="row" style="margin-top:10px"><button class="sm" data-gsync ${tok && cal && n && !syncing ? '' : 'disabled'}>${syncing ? 'Syncing…' : 'Sync now'}</button></div></div>
     </div>
     ${gLog ? `<p class="meta" style="margin:10px 0 0">${esc(gLog)}</p>` : ''}
-    <details style="margin-top:10px"><summary class="meta" style="cursor:pointer">Use an existing calendar instead</summary><div class="row" style="margin-top:8px"><input id="gCalId" placeholder="Calendar ID, e.g. abc123@group.calendar.google.com" value="${esc(cal || '')}" style="flex:1 1 320px"><button class="sm" data-gsetid>Save</button></div></details>`;
+    ${cal ? `<div class="callout" style="margin-top:12px"><b>Team access.</b> If you chose a calendar the team already has (e.g. <i>01 EB Common Calendar</i>), there's nothing more to do. For a separate calendar: <button class="link" style="font-size:14px;color:var(--acc-ink)" data-gshare ${tok ? '' : 'disabled'}>Share with team</button> – everyone on the team list gets access and an email; they can also use <b>Add to my Google Calendar</b> on the main page.</div>` : ''}`;
 }
-
 /* ---------- .ics download ---------- */
 function downloadIcs(){
   const rid = RID(); if(!rid) return toast('No report in progress');
@@ -946,7 +972,8 @@ $('schoolForm').onsubmit = async e => {
 function swap(id, dir){
   const all = list(), i = all.findIndex(s => s.id === id), j = i + dir; if(j < 0 || j >= all.length) return;
   const upd = {}; all.forEach((s,k) => upd[`${s.id}/order`] = k); upd[`${all[i].id}/order`] = j; upd[`${all[j].id}/order`] = i;
-  return update(ref(db,'schools'), upd);
+  const ids = all.map(s => s.id); [ids[i], ids[j]] = [ids[j], ids[i]];
+  return update(ref(db,'schools'), upd).then(() => autoReplan(ids));
 }
 
 document.addEventListener('click', async e => {
@@ -976,6 +1003,8 @@ document.addEventListener('click', async e => {
     else if(d.rmmem){ if(await confirmBox(`Remove ${members[d.rmmem]?.email} from the team?`)){ await remove(ref(db,`members/${d.rmmem}`)); toast('Removed'); } }
     else if('gconnect' in d){ closeAll(); await gConnect(); }
     else if('gcreate' in d) await gCreateCal();
+    else if('gload' in d) await gLoadCals();
+    else if('gcleanup' in d) await gCleanup();
     else if('gshare' in d) await gShare();
     else if('gsync' in d) await syncNow(true);
     else if('gsetid' in d){ const v = $('gCalId').value.trim(); await update(ref(db), { 'settings/gcalId': v || null, 'settings/gcalName': v ? 'Existing calendar' : null }); toast('Calendar saved'); queueSync(); }
@@ -984,10 +1013,11 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', async e => {
   const t = e.target, d = t.dataset || {};
   try{
-    if(d.pdate){ const rid = RID(); await update(ref(db,`plans/${rid}/${d.pdate}`), t.value ? { date:t.value, pinned:true } : { date:null, pinned:null }); toast(t.value ? `Planned for ${dayL(t.value)}` : 'Date cleared'); t.blur(); renderRoster(); }
+    if(d.pdate){ const rid = RID(); await update(ref(db,`plans/${rid}/${d.pdate}`), t.value ? { date:t.value, pinned:'hand' } : { date:null, pinned:null }); toast(t.value ? `Planned for ${dayL(t.value)}` : 'Date cleared'); t.blur(); renderRoster(); }
     if(d.remark !== undefined){ await set(ref(db,`plans/${RID()}/${d.remark}/remark`), norm(t.value) || null); toast('Remark saved'); t.blur(); renderRoster(); }
     if(d.role){ await update(ref(db,`members/${d.role}`), { role:t.value }); toast('Role updated'); }
   }catch(x){ denied(x); render(); }
+  if(t.id === 'gPick' && t.value){ try{ if(t.value === '__new') await gCreateCal(); else { const c = gCals.find(x => x.id === t.value); if(await confirmBox(`Put the report events on "${c.name}"? Everyone who can see that calendar will see them. Events already made elsewhere move there.`)) await gUseCal(c.id, c.name); else renderG(); } }catch(x){ denied(x); } }
   if(t.id === 'fr') renderRoster();
   if(t.id === 'roundSel'){ viewR = t.value === activeId() ? null : t.value; render(); }
 });
@@ -1071,7 +1101,7 @@ function buildImport(rows){
       if(!rid) what.push(norm(g('round')) ? `round "${norm(g('round'))}" not found` : 'no active round – dates skipped');
       else {
         if(so){ if(reports[rid]?.[id]) what.push('already sent – kept'); else { out.upd[`reports/${rid}/${id}`] = { sentOn:so, link:norm(g('link')), sentBy:norm(g('sentBy')), recordedBy:user.email, ts:Date.now() }; out.nRep++; what.push(`sent ${short(so)}`); } }
-        if(pd){ out.upd[`plans/${rid}/${id}/date`] = pd; out.upd[`plans/${rid}/${id}/pinned`] = true; out.nPlan++; what.push(`planned ${short(pd)}`); }
+        if(pd){ out.upd[`plans/${rid}/${id}/date`] = pd; out.upd[`plans/${rid}/${id}/pinned`] = false; out.nPlan++; what.push(`planned ${short(pd)}`); }
         if(rm) out.upd[`plans/${rid}/${id}/remark`] = rm;
       } }
     out.preview.push([name, place(v), what.join(' · ')]);
@@ -1104,7 +1134,7 @@ $('iParse').onclick = () => { const rows = $('iPaste').value.split(/\r?\n/).map(
 $('iGo').onclick = async () => {
   if(!imp) return;
   try{ await update(ref(db), imp.upd); }catch(x){ return denied(x); }
-  $('idlg').close(); toast(`Imported: ${imp.nAdd} new, ${imp.nFill} updated${imp.nPlan ? `, ${imp.nPlan} dates` : ''}${imp.nRep ? `, ${imp.nRep} sent` : ''}`); imp = null;
+  $('idlg').close(); if($('iOrder').checked) autoReplan(); toast(`Imported: ${imp.nAdd} new, ${imp.nFill} updated${imp.nPlan ? `, ${imp.nPlan} dates` : ''}${imp.nRep ? `, ${imp.nRep} sent` : ''}`); imp = null;
 };
 }
 </script>
